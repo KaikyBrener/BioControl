@@ -1,0 +1,273 @@
+<!doctype html>
+<!-- Página de TESTE: clica nos controles do painel (num iframe) e confere o resultado na tela.
+     Precisa do servidor de SIMULAÇÃO (usa /_sim/*). Cada notificação do painel é registrada pelo
+     evento "bc:notificacao". Resultado em #resultado. -->
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Verificar fluxo</title></head>
+<body>
+<pre id="resultado">rodando…</pre>
+<iframe id="f" width="1440" height="900" src="/#operacao"></iframe>
+<script>
+  const f = document.getElementById('f');
+  const log = [];
+  let falhas = 0;
+  const PARAR = location.search.includes('parar');   // ?parar=1: encerra na primeira falha
+  const ok = (cond, nome) => { if (!cond) falhas++; log.push((cond ? 'ok    ' : 'FALHA ') + nome); if (!cond && PARAR) throw new Error('parou na primeira falha'); };
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const visivel = el => !!el && el.offsetParent !== null;
+  const sim = (rota) => fetch('/_sim/' + rota, { method: 'POST' }).then(r => r.json());
+  const contadores = () => fetch('/_sim/contadores').then(r => r.json());
+  // Espera em tempo real: cada fetch leva tempo de rede de verdade (o headless acelera os timers da página).
+  async function ate(cond, max) {
+    for (let i = 0; i < (max || 400) && !cond(); i++) { await fetch('/_sim/contadores', { cache: 'no-store' }); await espera(40); }
+    return cond();
+  }
+  // Deixa o painel fazer n ciclos de consulta (1,5 s cada) e CONFERE que as consultas chegaram ao servidor:
+  // cada consulta periódica é uma chance de duplicar aviso, então o teste precisa mesmo esperá-las.
+  async function varias(n) {
+    const antes = (await contadores()).status;
+    for (let i = 0; i < n; i++) { await espera(1600); await fetch('/_sim/contadores', { cache: 'no-store' }); }
+    const feitas = (await contadores()).status - antes;
+    if (feitas < n - 1 && f.contentDocument.body.dataset.conexao !== 'off') { falhas++; log.push('FALHA o painel fez só ' + feitas + ' consultas em ' + n + ' ciclos (teste inválido)'); }
+    return feitas;
+  }
+
+  f.onload = async () => {
+    try {
+      let d = f.contentDocument, w = f.contentWindow;
+      let eventos = [];
+      const coletar = () => { eventos = []; d.addEventListener('bc:notificacao', e => eventos.push(e.detail)); };
+      const q = s => Array.from(d.querySelectorAll(s)).find(visivel);
+      const txt = n => (d.querySelector('[data-b="' + n + '"]') || {}).textContent;
+      const iniciar = () => q('[data-acao="cadastro"].btn');
+      const cancelar = () => q('[data-acao="cancelar"]');
+      const todos = () => Array.from(d.querySelectorAll('[data-acao]'));
+      const modo = () => d.body.dataset.modo;
+      const status = () => fetch('/api/status').then(r => r.json());
+      // "Iniciar cadastro" abre o formulário: aqui usamos "Cadastrar sem dados" (rota antiga /api/modo).
+      const modal = () => d.querySelector('.swal2-popup.bc-modal');
+      const comecar = async () => {
+        iniciar().click();
+        await ate(() => modal() && modal().querySelector('.swal2-deny'));
+        modal().querySelector('.swal2-deny').click();
+        await espera(0);
+      };
+      const conta = (prefixo) => eventos.filter(e => e.chave.startsWith(prefixo)).length;
+
+      await ate(() => d.body.dataset.conexao === 'ok');
+      coletar();
+
+      // ===== 13. SweetAlert2 local, sem internet =====
+      ok(typeof w.Swal === 'function' || typeof w.Swal === 'object', '13. SweetAlert2 carregado (window.Swal)');
+      const srcs = Array.from(d.scripts).map(s => s.src);
+      const links = Array.from(d.querySelectorAll('link[rel=stylesheet]')).map(l => l.href);
+      const origem = w.location.origin;
+      ok(srcs.some(s => s.startsWith(origem + '/sweetalert2.min.js')) && links.some(l => l.startsWith(origem + '/sweetalert2.min.css')), '13. scripts e CSS do SweetAlert2 vêm do próprio servidor (' + origem + ')');
+      const recursos = w.performance.getEntriesByType('resource').map(r => r.name);
+      ok(recursos.length > 0 && recursos.every(n => n.startsWith(origem) || n.startsWith('data:')), '13. nenhum recurso externo foi pedido (' + recursos.length + ' recursos, todos locais)');
+      ok(Array.from(d.styleSheets).some(s => (s.href || '').includes('sweetalert2.min.css') && s.cssRules.length > 50), '13. CSS do SweetAlert2 aplicado');
+      ok(!/https?:\/\/(?!localhost)/.test(Array.from(d.querySelectorAll('link,script')).map(e => e.href || e.src || '').join(' ')), '13. nenhuma tag link/script aponta para fora');
+
+      // ===== 1 e 2. reconhecimento contínuo, sem pedido =====
+      ok(modo() === 'reconhecimento', '1. inicia em reconhecimento');
+      await varias(12);
+      ok(modo() === 'reconhecimento' && (await status()).tentativa === 0 && eventos.length === 0, '2. 12 consultas periódicas: segue em reconhecimento e sem nenhuma notificação');
+      ok(!iniciar().disabled && !visivel(cancelar()), 'botão Iniciar habilitado; Cancelar escondido em reconhecimento');
+      ok(!todos().some(b => b.dataset.acao === 'cadastro' && false) && !q('.seg [data-acao="reconhecimento"]').disabled, 'seletor de modo habilitado em reconhecimento');
+
+      // ===== 3 e 12. início confirmado pelo firmware, uma única notificação =====
+      await comecar();
+      ok(todos().every(b => b.disabled), '3. botões bloqueados enquanto o pedido está em andamento');
+      await ate(() => conta('inicio:') > 0);
+      ok(modo() === 'cadastro', '3. modo Cadastro depois do pedido');
+      const toastIni = d.querySelector('.swal2-popup.swal2-toast');
+      ok(!!toastIni && /Cadastro iniciado/.test(toastIni.textContent), '3. toast do SweetAlert2 "Cadastro iniciado" aparece na tela');
+      ok(!!toastIni && (toastIni.getAttribute('role') === 'alert' || toastIni.getAttribute('role') === 'status') && toastIni.classList.contains('bc-toast'), '3. toast acessível (role) e com o tema do painel');
+      await varias(12);
+      ok(conta('inicio:') === 1 && eventos.length === 1, '12. depois de 12 consultas: continua UMA notificação de início');
+
+      // ===== 4 e 5. bloqueio durante o cadastro =====
+      ok(iniciar().disabled, '4. Iniciar cadastro bloqueado durante o cadastro');
+      ok(Array.from(d.querySelectorAll('.seg [data-acao]')).every(b => b.disabled), '4. seletor de modo bloqueado durante o cadastro');
+      ok(visivel(cancelar()) && !cancelar().disabled, '4. Cancelar cadastro disponível');
+      const direto = await fetch('/api/modo', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'modo=reconhecimento' });
+      ok(direto.status === 409, '4. troca de modo por HTTP direto é recusada (409)');
+      await varias(4);
+      ok(modo() === 'cadastro' && eventos.length === 1, '4. o cadastro seguiu ativo e o pedido recusado não gerou notificação');
+      const restoFw = (await status()).cadastroRestanteS;
+      ok(Math.abs(parseInt(txt('seg'), 10) - restoFw) <= 2, 'contagem regressiva na tela acompanha o firmware (' + txt('seg') + ' na tela, ' + restoFw + ' s no firmware)');
+      await ate(() => d.querySelector('.passo.atual'));
+      ok(d.querySelector('.passo.atual') && d.querySelector('.passo.atual').dataset.passo === '1', 'etapa 1 destacada (vem do firmware)');
+
+      // ===== 6. cancelamento explícito =====
+      cancelar().click();
+      ok(cancelar().disabled && /Cancelando/.test(cancelar().textContent) && cancelar().getAttribute('aria-busy') === 'true', '6. ao clicar, Cancelar fica bloqueado e mostra "Cancelando…"');
+      ok(iniciar().disabled && todos().every(b => b.disabled), '6. todos os controles seguem bloqueados até a confirmação');
+      cancelar && cancelar().click();    // clique duplicado (botão bloqueado: não pode enviar de novo)
+      await ate(() => conta('fim:') > 0 && modo() === 'reconhecimento');
+      ok(modo() === 'reconhecimento', '6. firmware confirmou: voltou ao reconhecimento');
+      ok(conta('fim:1:cancelado') === 1, '6. UMA notificação "Cadastro cancelado"');
+      await ate(() => !iniciar().disabled);
+      ok(!iniciar().disabled && !visivel(cancelar()), '6. controles liberados só depois da confirmação (Iniciar habilitado, Cancelar some)');
+      ok((await contadores()).posts === 3, '6. clique duplicado não enviou segundo cancelamento (3 comandos: iniciar, modo recusado, cancelar)');
+      await varias(10);
+      ok(eventos.length === 2, '12. 10 consultas depois: nenhum aviso extra (' + eventos.map(e => e.chave).join(', ') + ')');
+
+      // ===== recarregar não repete avisos =====
+      w.location.reload();
+      await new Promise(r => { f.onload = r; });
+      d = f.contentDocument; w = f.contentWindow; coletar();
+      await ate(() => d.body.dataset.conexao === 'ok');
+      await varias(8);
+      ok(eventos.length === 0 && !d.querySelector('.swal2-toast-shown') && !d.querySelector('.swal2-popup'), '12. recarregar a página não repete o aviso do cadastro anterior');
+      ok((await status()).tentativa === 1 && modo() === 'reconhecimento', '2. recarregar não inicia cadastro');
+
+      // ===== 8. expiração =====
+      await comecar();
+      await ate(() => conta('inicio:') > 0);
+      await sim('tempo?s=60');
+      await ate(() => conta('fim:') > 0);
+      ok(modo() === 'reconhecimento' && conta('fim:2:expirado') === 1, '8. prazo esgotado: volta sozinho e UMA notificação "Tempo de cadastro encerrado"');
+      const exp = eventos.find(e => e.chave === 'fim:2:expirado');
+      ok(exp && exp.icone === 'warning' && /Tempo de cadastro encerrado/.test(exp.titulo), '8. tipo aviso (warning)');
+      await ate(() => !iniciar().disabled);
+      ok(!iniciar().disabled, '8. controles liberados automaticamente (sem clicar em nada)');
+      await varias(10);
+      ok(conta('fim:2') === 1, '12. sem duplicar depois de várias consultas');
+
+      // ===== 9. sucesso e falha =====
+      await comecar();
+      await ate(() => conta('inicio:3') > 0);
+      await ate(() => d.querySelector('.passo.atual'));
+      for (let k = 0; k < 3; k++) await sim('avancar');
+      await ate(() => conta('fim:3') > 0);
+      const suc = eventos.find(e => e.chave === 'fim:3:sucesso');
+      ok(modo() === 'reconhecimento' && suc && suc.icone === 'success' && /Digital cadastrada com sucesso/.test(suc.titulo) && /ID 1/.test(suc.texto), '9. sucesso real do sensor: toast de sucesso com o ID');
+      await ate(() => !iniciar().disabled);
+      ok(!iniciar().disabled, '9. controles liberados depois do sucesso');
+      await varias(10);
+      ok(conta('fim:3') === 1, '12. sucesso notificado uma única vez');
+
+      await comecar();
+      await ate(() => conta('inicio:4') > 0);
+      await ate(() => d.querySelector('.passo.atual'));
+      await sim('avancar?falha=digitais_diferentes');
+      await ate(() => conta('fim:4') > 0);
+      const fal = eventos.find(e => e.chave === 'fim:4:falha');
+      ok(modo() === 'reconhecimento' && fal && fal.icone === 'error' && /não combinaram/.test(fal.texto), '9. falha do sensor: toast de erro com o motivo');
+      await varias(8);
+      ok(conta('fim:4') === 1, '12. falha notificada uma única vez');
+
+      // ===== 10. corrida na interface: cancelar no mesmo instante em que o prazo vence =====
+      await comecar();
+      await ate(() => conta('inicio:5') > 0);
+      sim('tempo?s=40');                 // o prazo vence...
+      cancelar().click();                // ...e o clique chega logo depois
+      await ate(() => conta('fim:5') > 0 && !todos().some(b => b.dataset.acao === 'cadastro' && b.disabled));
+      await varias(8);
+      const st5 = await status();
+      ok(conta('fim:5') === 1 && eventos.filter(e => e.chave.startsWith('fim:5')).every(e => e.chave === 'fim:5:' + st5.resultado), '10. um único resultado final, igual ao do firmware (' + st5.resultado + ')');
+      ok(modo() === 'reconhecimento' && !iniciar().disabled, '10. terminou em reconhecimento com os controles liberados');
+      ok(!eventos.some(e => e.chave === 'cancel:sem_cadastro') || st5.resultado === 'expirado', '10. sem aviso contraditório');
+
+      // ===== 11. perda de comunicação e recuperação =====
+      await comecar();
+      await ate(() => conta('inicio:6') > 0);
+      const postsAntes = (await contadores()).posts;
+      await sim('offline?on=1');
+      await ate(() => conta('conexao:off') > 0);
+      ok(conta('conexao:off') === 1, '11. perda de comunicação: UMA notificação de erro');
+      ok(d.body.dataset.conexao === 'off' && visivel(d.getElementById('alerta-conexao')), '11. banner "Sem comunicação com o ESP32" visível');
+      await varias(10);
+      ok(todos().every(b => b.disabled), '11. sem estado confirmado, TODOS os controles ficam bloqueados (nada é liberado por suposição)');
+      ok(conta('conexao:off') === 1, '11. a queda não repete a notificação a cada tentativa');
+      await sim('tempo?s=40');           // o prazo corre no ESP32, sem ninguém olhando
+      await sim('offline?on=0');
+      await ate(() => conta('conexao:on') > 0 && conta('fim:6') > 0);
+      ok(conta('conexao:on') === 1, '11. recuperação: UMA notificação "Comunicação restabelecida"');
+      ok(modo() === 'reconhecimento' && conta('fim:6:expirado') === 1, '11. o estado real foi recuperado: o cadastro expirou durante a queda (1 aviso)');
+      await ate(() => !iniciar().disabled);
+      ok(!iniciar().disabled, '11. controles liberados só depois de confirmar o estado real');
+      ok((await contadores()).posts === postsAntes, '11. a recuperação não enviou nenhum comando (nada iniciado nem cancelado sozinho)');
+      await varias(8);
+      ok(conta('conexao:') === 2 && conta('fim:6') === 1, '12. sem notificações repetidas depois de recuperar');
+
+
+      // ===== 14. Formulário de cadastro, tela Digitais (editar e excluir) =====
+      const postsAntes14 = (await contadores()).posts;
+      iniciar().click();
+      await ate(() => modal() && modal().querySelector('input'));
+      ok(!!modal() && modal().querySelectorAll('.form-pessoa input, .form-pessoa select').length === 5, '14. "Iniciar cadastro" abre o formulário (nome, tipo, matrícula, curso, dedo)');
+      ok(modal().querySelector('.form-pessoa select').value === 'aluno', '14. o tipo começa em "Aluno"');
+      ok(!!modal().querySelector('.swal2-deny') && /sem dados/i.test(modal().querySelector('.swal2-deny').textContent), '14. há a opção "Cadastrar sem dados"');
+      modal().querySelector('.swal2-confirm').click();
+      await espera(150);
+      ok(!!modal() && /Informe o nome/.test(modal().textContent), '14. nome em branco: mensagem de validação e o formulário continua aberto');
+      ok((await contadores()).posts === postsAntes14 && modo() === 'reconhecimento', '14. nada foi enviado ao ESP32 com o nome em branco');
+      const campos = modal().querySelectorAll('.form-pessoa input');
+      const preencher = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+      preencher(campos[0], 'Ana Souza'); preencher(campos[1], '2026001'); preencher(campos[2], 'Engenharia');
+      const selsForm = modal().querySelectorAll('.form-pessoa select');
+      selsForm[0].value = 'professor'; selsForm[1].value = 'Polegar direito';
+      modal().querySelector('.swal2-confirm').click();
+      await ate(() => conta('inicio:7') > 0);
+      ok(modo() === 'cadastro', '14. com o nome preenchido, o cadastro começa');
+      const usuariosTeste = () => fetch('/api/usuarios').then(r => r.json());
+      await ate(() => d.querySelector('.passo.atual'));
+      for (let k = 0; k < 4; k++) await sim('avancar');
+      await ate(() => conta('fim:7') > 0);
+      const us14 = await usuariosTeste();
+      const ana = us14.find(u => u.nome === 'Ana Souza');
+      ok(!!ana && ana.matricula === '2026001' && ana.curso === 'Engenharia' && ana.dedo === 'Polegar direito' && ana.tipo === 'professor', '14. os dados do formulário (inclusive o tipo) foram gravados no banco');
+      await ate(() => !iniciar().disabled);
+
+      w.location.hash = '#digitais';
+      await ate(() => visivel(d.querySelector('[data-tela="digitais"]')) && d.querySelector('#tabela-pessoas tbody tr'));
+      const linhaAna = () => Array.from(d.querySelectorAll('#tabela-pessoas tbody tr')).find(tr => /Ana Souza/.test(tr.textContent));
+      ok(!!linhaAna() && /2026001/.test(linhaAna().textContent) && /Engenharia/.test(linhaAna().textContent), '14. tela Digitais lista a pessoa com matrícula e curso');
+      ok(/\d+ de 162/.test(txt('d-memoria') || '') && /vagas livres/.test(txt('d-memoria-sub') || ''), '14. memória do leitor mostra ocupação e vagas livres');
+      d.getElementById('busca-pessoas').value = 'zzz'; d.getElementById('busca-pessoas').dispatchEvent(new Event('input'));
+      ok(!linhaAna() && visivel(d.getElementById('pessoas-vazio')), '14. busca sem resultado esconde a linha e avisa');
+      d.getElementById('busca-pessoas').value = 'engenh'; d.getElementById('busca-pessoas').dispatchEvent(new Event('input'));
+      ok(!!linhaAna(), '14. busca por curso encontra a pessoa');
+
+      // editar e excluir pedem a senha de administrador
+      linhaAna().querySelector('[data-pessoa="editar"]').click();
+      await ate(() => modal() && modal().querySelector('input[type=password]'));
+      ok(!!modal() && /administrador/i.test(modal().textContent), '14. editar sem login: pede a senha de administrador antes do formulário');
+      modal().querySelector('input[type=password]').value = 'errada';
+      modal().querySelector('.swal2-confirm').click();
+      await ate(() => modal() && /Senha incorreta/.test(modal().textContent), 100);
+      ok(!!modal() && /Senha incorreta/.test(modal().textContent), '14. senha errada: mensagem e o pedido continua aberto');
+      modal().querySelector('input[type=password]').value = 'admin';
+      modal().querySelector('.swal2-confirm').click();
+      await ate(() => modal() && modal().querySelector('.form-pessoa'));
+      ok((await status()).admin === true && d.getElementById('btn-admin').dataset.admin === 'sim', '14. senha certa: sessão de administrador e botão do topo atualizado');
+      ok(modal().querySelector('.form-pessoa select').value === 'professor', '14. editar: o tipo atual vem selecionado');
+      ok(modal().querySelector('.form-pessoa input').value === 'Ana Souza', '14. editar: formulário já vem preenchido');
+      preencher(modal().querySelector('.form-pessoa input'), 'Ana Souza Lima');
+      modal().querySelector('.swal2-confirm').click();
+      await ate(() => Array.from(d.querySelectorAll('#tabela-pessoas tbody tr')).some(tr => /Ana Souza Lima/.test(tr.textContent)), 200);
+      ok(Array.from(d.querySelectorAll('#tabela-pessoas tbody tr')).some(tr => /Ana Souza Lima/.test(tr.textContent)), '14. editar: a tabela mostra o novo nome sem recarregar a página');
+
+      const linhaLima = () => Array.from(d.querySelectorAll('#tabela-pessoas tbody tr')).find(tr => /Ana Souza Lima/.test(tr.textContent));
+      linhaLima().querySelector('[data-pessoa="excluir"]').click();
+      await ate(() => modal() && modal().querySelector('.swal2-confirm'));
+      ok(/Excluir Ana Souza Lima/.test(modal().textContent), '14. excluir pede confirmação');
+      modal().querySelector('.swal2-confirm').click();
+      await ate(() => !linhaLima(), 200);
+      ok(!linhaLima() && !(await usuariosTeste()).some(u => u.nome === 'Ana Souza Lima'), '14. excluir: a pessoa sai da tabela e do banco');
+      w.location.hash = '#operacao';
+
+      // ===== acessibilidade =====
+      ok(Array.from(d.querySelectorAll('button')).every(b => b.textContent.trim() || b.getAttribute('aria-label')), 'todo botão tem texto ou aria-label');
+      ok(d.getElementById('conteudo') && !d.getElementById('alerta-resultado'), 'aviso fixo antigo de resultado removido (substituído pelos toasts)');
+    } catch (e) {
+      falhas++; log.push('FALHA exceção no teste: ' + e.message + ' @' + (e.stack || '').split('\n')[1]);
+    }
+    f.remove();                    // para as consultas do painel: o navegador de teste pode encerrar
+    document.getElementById('resultado').textContent = 'FALHAS: ' + falhas + '\n' + log.join('\n');
+  };
+</script>
+</body>
+</html>

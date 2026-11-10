@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Página de TESTE do desenho do gráfico (fase 2). Os números abaixo são sintéticos e
+     servem só para conferir linhas, tracejado, rótulos e pico. Não vão para o firmware. -->
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Teste do gráfico</title>
+<style>html,body{margin:0}iframe{display:block;border:0}</style></head>
+<body>
+<script>
+  const q = new URLSearchParams(location.search);
+  try { localStorage.setItem('bc-tema', q.get('tema') || 'claro'); } catch (e) {}
+  const f = document.createElement('iframe');
+  f.width = q.get('w') || 1440; f.height = q.get('h') || 1300; f.src = '/#visao';
+  f.onload = () => setTimeout(() => {
+    const serie = [];
+    for (let i = 0; i < 10; i++) {
+      const h = 17 + Math.floor(i / 2), m = i % 2 ? '30' : '00';
+      serie.push({ rotulo: h + ':' + m, aprov: (i * 7) % 5, neg: (i * 2 + 1) % 3 });
+    }
+    f.contentWindow.BioControlGrafico(f.contentDocument.getElementById('grafico'), serie);
+  }, 500);
+  document.body.appendChild(f);
+</script>
+</body>
+</html>

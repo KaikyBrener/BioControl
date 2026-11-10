@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Página de TESTE (visual): abre o painel num iframe, provoca um evento e congela o toast na tela
+     para a captura. Ex.: /preview/quadro-toast.html?w=390&h=800&tema=escuro&evento=sucesso
+     eventos: inicio | sucesso | falha | expirado | cancelado | offline -->
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Quadro de toast</title>
+<style>html,body{margin:0;background:#888}iframe{display:block;border:0}</style></head>
+<body>
+<script>
+  const q = new URLSearchParams(location.search);
+  const evento = q.get('evento') || 'inicio';
+  try { localStorage.setItem('bc-tema', q.get('tema') || 'claro'); } catch (e) {}
+  const f = document.createElement('iframe');
+  f.width = q.get('w') || 1440; f.height = q.get('h') || 900; f.src = '/#' + (q.get('tela') || 'operacao');
+  document.body.appendChild(f);
+  const sim = (r) => fetch('/_sim/' + r, { method: 'POST' });
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  async function ate(cond, max) { for (let i = 0; i < (max || 300) && !cond(); i++) { await fetch('/_sim/contadores'); await espera(40); } }
+  const ALVO = { inicio: 'inicio:', sucesso: 'fim:1:sucesso', falha: 'fim:1:falha', expirado: 'fim:1:expirado', cancelado: 'fim:1:cancelado', offline: 'conexao:off' };
+  f.onload = async () => {
+    const d = f.contentDocument, w = f.contentWindow;
+    const visivel = el => !!el && el.offsetParent !== null;
+    let achou = false;
+    d.addEventListener('bc:notificacao', e => {
+      if (e.detail.chave.startsWith(ALVO[evento])) { achou = true; setTimeout(() => w.Swal.stopTimer(), 150); }   // deixa o toast parado na tela
+    });
+    await ate(() => d.body.dataset.conexao === 'ok');
+    const iniciar = () => Array.from(d.querySelectorAll('[data-acao="cadastro"].btn')).find(visivel);
+    if (evento === 'offline') { await sim('offline?on=1'); await ate(() => achou); return; }
+    iniciar().click();
+    await ate(() => d.body.dataset.modo === 'cadastro');
+    await ate(() => d.querySelector('.passo.atual') || d.querySelector('[data-b="op-estado"]'));
+    if (evento === 'sucesso') { await ate(() => d.querySelector('.passo.atual')); for (let k = 0; k < 3; k++) await sim('avancar'); }
+    if (evento === 'falha') { await ate(() => d.querySelector('.passo.atual')); await sim('avancar?falha=digitais_diferentes'); }
+    if (evento === 'expirado') await sim('tempo?s=60');
+    if (evento === 'cancelado') { const c = Array.from(d.querySelectorAll('[data-acao="cancelar"]')).find(visivel); c.click(); }
+    await ate(() => achou);
+  };
+</script>
+</body>
+</html>

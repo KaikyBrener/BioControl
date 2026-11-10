@@ -1,0 +1,218 @@
+<!doctype html>
+<!-- Página de TESTE da gestão de digitais (sincronizar, seleção, filtros, apagar tudo), do tipo
+     aluno/professor, da Presença e do login de administrador. Precisa do servidor de SIMULAÇÃO:
+       node preview/servidor_teste.mjs --dados demo --orfas 3 --sem-auto-sinc --manut-ms 300
+     Resultado em #resultado. -->
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Verificar gestão</title></head>
+<body>
+<pre id="resultado">rodando…</pre>
+<iframe id="f" width="1440" height="900" src="/#digitais"></iframe>
+<script>
+  const f = document.getElementById('f');
+  const log = [];
+  let falhas = 0;
+  const ok = (cond, nome) => { if (!cond) falhas++; log.push((cond ? 'ok    ' : 'FALHA ') + nome); };
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const visivel = el => !!el && el.offsetParent !== null;
+  const sim = rota => fetch('/_sim/' + rota, { method: 'POST' }).then(r => r.json());
+  async function ate(cond, max) {
+    for (let i = 0; i < (max || 300) && !cond(); i++) { await fetch('/_sim/contadores', { cache: 'no-store' }); await espera(40); }
+    return cond();
+  }
+  f.onload = async () => {
+    try {
+      const d = f.contentDocument, w = f.contentWindow;
+      const txt = n => (d.querySelector('[data-b="' + n + '"]') || {}).textContent;
+      const ir = async tela => { w.location.hash = '#' + tela; await ate(() => visivel(d.querySelector('[data-tela="' + tela + '"]'))); };
+      const status = () => fetch('/api/status').then(r => r.json());
+      const usuarios = () => fetch('/api/usuarios').then(r => r.json());
+      const modal = () => d.querySelector('.swal2-popup.bc-modal');
+      const linhas = () => Array.from(d.querySelectorAll('#tabela-pessoas tbody tr'));
+      const chip = nome => Array.from(d.querySelectorAll('#filtros-pessoas .chip-filtro')).find(b => b.dataset.filtro === nome);
+      const toasts = () => Array.from(d.querySelectorAll('.swal2-toast')).map(t => t.textContent).join(' | ');
+      const marcar = (c, v) => { c.checked = v; c.dispatchEvent(new Event('change', { bubbles: true })); };
+      async function entrar(senha) {
+        await ate(() => modal() && modal().querySelector('input[type=password]'));
+        modal().querySelector('input[type=password]').value = senha;
+        modal().querySelector('.swal2-confirm').click();
+      }
+      await ate(() => d.body.dataset.conexao === 'ok');
+      await ate(() => linhas().length > 0);
+
+      // ===== Tipo =====
+      ok(linhas().length === 9, 'tipo: 9 pessoas');
+      const tags = Array.from(d.querySelectorAll('#tabela-pessoas .tag-tipo')).map(t => t.textContent);
+      ok(tags.filter(t => t === 'Aluno').length === 7 && tags.filter(t => t === 'Professor').length === 2, 'tipo: coluna mostra 7 alunos e 2 professores');
+      ok(/Todas \(9\)/.test(chip('todas').textContent) && /Alunos \(7\)/.test(chip('aluno').textContent) && /Professores \(2\)/.test(chip('professor').textContent) && /Sem nome \(0\)/.test(chip('semnome').textContent), 'filtros: contadores corretos');
+      chip('professor').click();
+      ok(linhas().length === 2 && chip('professor').getAttribute('aria-pressed') === 'true', 'filtros: "Professores" mostra só os 2');
+      chip('nunca').click();
+      ok(linhas().every(tr => Number(tr.querySelectorAll('td')[8].textContent) === 0), 'filtros: "Nunca usadas" só lista quem tem 0 acessos');
+      chip('todas').click();
+      ok(linhas().length === 9, 'filtros: "Todas" volta a mostrar tudo');
+
+      // ===== Seleção =====
+      const cbs = () => Array.from(d.querySelectorAll('#tabela-pessoas tbody input[data-sel]'));
+      ok(d.getElementById('btn-excluir-sel').disabled && txt('sel-texto') === 'Nenhuma selecionada', 'seleção: sem nada marcado, "Excluir selecionadas" fica desabilitado');
+      marcar(cbs()[0], true); marcar(cbs()[1], true);
+      ok(txt('sel-texto') === '2 selecionadas' && !d.getElementById('btn-excluir-sel').disabled && d.getElementById('sel-todas').indeterminate, 'seleção: contador, botão e caixa "todas" indeterminada');
+      marcar(d.getElementById('sel-todas'), true);
+      ok(txt('sel-texto') === '9 selecionadas' && cbs().every(c => c.checked), 'seleção: "selecionar todas" marca as 9');
+      marcar(d.getElementById('sel-todas'), false);
+      ok(txt('sel-texto') === 'Nenhuma selecionada', 'seleção: desmarcar todas');
+      chip('professor').click();
+      marcar(d.getElementById('sel-todas'), true);
+      ok(txt('sel-texto') === '2 selecionadas', 'seleção: "selecionar todas" respeita o filtro (só os 2 visíveis)');
+      chip('todas').click();
+      ok(txt('sel-texto') === '2 selecionadas' && cbs().filter(c => c.checked).length === 2, 'seleção: persiste ao trocar de filtro');
+      marcar(cbs().find(c => c.checked), false); marcar(cbs().find(c => c.checked), false);
+
+      // ===== Sincronizar (pede a senha de administrador) =====
+      let st = await status();
+      ok(st.templates === 12 && st.usuarios === 9 && st.admin === false, 'sincronizar: leitor tem 3 digitais sem cadastro; sem login de administrador');
+      d.getElementById('btn-sincronizar').click();
+      await ate(() => modal() && modal().querySelector('input[type=password]'));
+      ok(!!modal() && /administrador/i.test(modal().textContent), 'sincronizar: sem login, pede a senha');
+      modal().querySelector('.swal2-cancel').click();
+      await ate(() => !modal());
+      st = await status();
+      ok(st.manut === 0 && st.templates === 12, 'sincronizar: cancelar o pedido de senha não faz nada');
+      d.getElementById('btn-sincronizar').click();
+      await entrar('admin');
+      await ate(() => visivel(d.getElementById('manut-card')), 100);
+      ok(visivel(d.getElementById('manut-card')) && /Sincronizando/.test(txt('manut-titulo')), 'sincronizar: cartão de andamento aparece');
+      ok(d.getElementById('btn-sincronizar').disabled && d.getElementById('btn-excluir-todas').disabled, 'sincronizar: botões ficam bloqueados enquanto trabalha');
+      await ate(() => !visivel(d.getElementById('manut-card')), 200);
+      await ate(() => linhas().length === 12, 100);
+      ok(linhas().length === 12 && !d.getElementById('btn-sincronizar').disabled, 'sincronizar: terminou, tabela com 12 pessoas e botões liberados');
+      ok(/3 digitais sem cadastro/.test(toasts()), 'sincronizar: aviso diz quantas foram adicionadas');
+      ok(/Sem nome \(3\)/.test(chip('semnome').textContent) && d.querySelectorAll('#tabela-pessoas .sem-nome').length === 3, 'sincronizar: 3 "Sem nome" no filtro e em destaque na tabela');
+      ok(/Nunca usadas \(\d+\)/.test(chip('nunca').textContent) && Number(chip('nunca').textContent.match(/\((\d+)\)/)[1]) >= 3, 'filtros: "Nunca usadas" inclui as novas');
+
+      // ===== Excluir selecionadas =====
+      chip('semnome').click();
+      ok(linhas().length === 3, 'excluir: filtro "Sem nome" lista as 3');
+      marcar(d.getElementById('sel-todas'), true);
+      d.getElementById('btn-excluir-sel').click();
+      await ate(() => modal() && modal().querySelector('.swal2-confirm'));
+      ok(/Excluir 3 pessoas\?/.test(modal().textContent), 'excluir: pede confirmação com a quantidade');
+      modal().querySelector('.swal2-cancel').click();
+      await ate(() => !modal());
+      ok((await usuarios()).length === 12, 'excluir: voltar não apaga nada');
+      d.getElementById('btn-excluir-sel').click();
+      await ate(() => modal() && modal().querySelector('.swal2-confirm'));
+      modal().querySelector('.swal2-confirm').click();
+      await ate(() => linhas().length === 0 && !visivel(d.getElementById('manut-card')), 300);
+      st = await status();
+      ok((await usuarios()).length === 9 && st.templates === 9 && st.manut === 0, 'excluir: as 3 saíram do banco e do leitor');
+      chip('todas').click();
+      ok(linhas().length === 9 && txt('sel-texto') === 'Nenhuma selecionada', 'excluir: seleção limpa e lista com 9');
+
+      // ===== Presença =====
+      await ir('presenca');
+      await ate(() => /^\d+$/.test(txt('p-agora') || ''));
+      const us = await usuarios();
+      const dentro = us.filter(u => u.presente).length;
+      ok(txt('p-agora') === String(dentro) && d.querySelectorAll('#lista-presentes li:not(.vazio)').length === Math.min(dentro, 60), 'presença: "presentes agora" bate com o banco (' + dentro + ')');
+      ok(Number(txt('p-alunos')) + Number(txt('p-prof')) === dentro, 'presença: alunos + professores presentes = total');
+      ok(d.querySelectorAll('#tabela-presenca tbody tr').length === 9, 'presença: relatório lista as 9 pessoas');
+      const sits = Array.from(d.querySelectorAll('#tabela-presenca .tag-sit')).map(t => t.textContent);
+      ok(sits.filter(x => x === 'Presente').length === dentro && sits.indexOf('Presente') === 0 || dentro === 0, 'presença: quem está presente aparece primeiro');
+      const seletor = (id, v) => { const s = d.getElementById(id); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); };
+      seletor('p-tipo', 'professor');
+      ok(d.querySelectorAll('#tabela-presenca tbody tr').length === 2, 'presença: filtro por tipo (2 professores)');
+      seletor('p-tipo', '');
+      seletor('p-situacao', 'presente');
+      ok(d.querySelectorAll('#tabela-presenca tbody tr').length === dentro, 'presença: filtro "Presentes"');
+      seletor('p-situacao', '');
+      seletor('p-periodo', '1');
+      const horas = Array.from(d.querySelectorAll('#tabela-presenca tbody tr')).map(tr => tr.querySelectorAll('td')[5].textContent);
+      ok(horas.every(h => h === '—' || /^\d+h\d\d$/.test(h)), 'presença: horas no formato 1h05 ou —');
+      seletor('p-periodo', '7');
+      const dias7 = Array.from(d.querySelectorAll('#tabela-presenca tbody tr')).map(tr => Number(tr.querySelectorAll('td')[3].textContent));
+      ok(dias7.every(n => n >= 0 && n <= 7) && dias7.some(n => n >= 3), 'presença: dias presentes nos últimos 7 dias entre 0 e 7');
+      // uma leitura nova muda o painel sozinha
+      const fora = us.find(u => !u.presente);
+      await sim('ler?id=' + fora.id);
+      await ate(() => txt('p-agora') === String(dentro + 1), 200);
+      ok(txt('p-agora') === String(dentro + 1) && d.getElementById('lista-presentes').textContent.includes(fora.nome), 'presença: nova leitura aparece em "Presentes agora" sem recarregar');
+      await sim('tempo?s=120');
+      await sim('ler?id=' + fora.id);
+      await ate(() => txt('p-agora') === String(dentro), 200);
+      ok(txt('p-agora') === String(dentro) && !d.getElementById('lista-presentes').textContent.includes(fora.nome), 'presença: a leitura seguinte é saída e a pessoa sai da lista');
+      ok((await fetch('/api/eventos?limite=5').then(r => r.json())).some(e => e.tipo === 'reconhecido' && e.d === 'saida'), 'presença: evento de saída gravado');
+      // CSV do relatório
+      let blobCsv = null;
+      w.URL.createObjectURL = b => { blobCsv = b; return 'blob:teste'; };
+      d.getElementById('btn-presenca-csv').click();
+      await espera(100);
+      const csvTxt = blobCsv ? await blobCsv.text() : '';          // text() descarta o BOM
+      const bytesCsv = blobCsv ? new Uint8Array(await blobCsv.arrayBuffer()) : [];
+      ok(bytesCsv[0] === 0xEF && bytesCsv[1] === 0xBB && bytesCsv[2] === 0xBF && csvTxt.split('\r\n')[0] === '"Nome";"Tipo";"Matricula";"Curso";"Dias";"Entradas";"Horas";"Ultima marcacao";"Situacao hoje"' && csvTxt.trim().split('\r\n').length === 10, 'presença: .csv com BOM, cabeçalho e 9 linhas');
+      await ir('visao');
+      ok(/Saída registrada|Entrada registrada/.test(d.getElementById('lista-eventos').textContent), 'visão: eventos recentes mostram entrada/saída');
+
+      // ===== Administrador =====
+      ok(d.getElementById('btn-admin').dataset.admin === 'sim' && txt('txt-admin') === 'Sair', 'admin: botão do topo mostra "Sair" quando logado');
+      d.getElementById('btn-admin').click();
+      await ate(async () => false, 10);
+      await espera(500);
+      st = await status();
+      ok(st.admin === false && d.getElementById('btn-admin').dataset.admin === 'nao' && txt('txt-admin') === 'Admin', 'admin: sair encerra a sessão e muda o botão');
+      d.getElementById('btn-admin').click();
+      await entrar('admin');
+      await ate(() => d.getElementById('btn-admin').dataset.admin === 'sim', 100);
+      ok(d.getElementById('btn-admin').dataset.admin === 'sim' && /senha de fábrica/.test(toasts()), 'admin: entrar de novo; aviso de senha de fábrica');
+      await ir('config');
+      ok(visivel(d.getElementById('aviso-senha-padrao')), 'admin: Configurações mostra o aviso da senha de fábrica');
+      d.getElementById('btn-senha').click();
+      await ate(() => modal() && modal().querySelector('input[type=password]'));
+      modal().querySelector('input[type=password]').value = 'abc';
+      modal().querySelector('.swal2-confirm').click();
+      await espera(200);
+      ok(!!modal() && /de 4 a 32/.test(modal().textContent), 'admin: senha curta é recusada no formulário');
+      modal().querySelector('input[type=password]').value = 'segredo1';
+      modal().querySelector('.swal2-confirm').click();
+      await ate(() => d.getElementById('btn-admin').dataset.admin === 'nao' && !modal(), 150);
+      ok(d.getElementById('btn-admin').dataset.admin === 'nao' && /Senha alterada/.test(toasts()), 'admin: trocar a senha encerra a sessão e avisa');
+      d.getElementById('btn-admin').click();
+      await entrar('admin');
+      await ate(() => modal() && /Senha incorreta/.test(modal().textContent), 100);
+      ok(!!modal() && /Senha incorreta/.test(modal().textContent), 'admin: a senha antiga deixou de valer');
+      modal().querySelector('input[type=password]').value = 'segredo1';
+      modal().querySelector('.swal2-confirm').click();
+      await ate(() => d.getElementById('btn-admin').dataset.admin === 'sim', 100);
+      ok(d.getElementById('btn-admin').dataset.admin === 'sim' && !visivel(d.getElementById('aviso-senha-padrao')), 'admin: a senha nova vale e o aviso some');
+
+      // ===== Apagar todas as digitais: confirmação dupla =====
+      await ir('digitais');
+      await ate(() => linhas().length === 9);
+      d.getElementById('btn-excluir-todas').click();
+      await ate(() => modal() && modal().querySelector('.swal2-confirm'));
+      ok(/Apagar 9 digitais do leitor\?/.test(modal().textContent), 'apagar tudo: 1ª confirmação diz quantas digitais');
+      modal().querySelector('.swal2-confirm').click();
+      await ate(() => modal() && modal().querySelector('input[type=text]'));
+      ok(!!modal() && /APAGAR/.test(modal().textContent), 'apagar tudo: 2ª confirmação pede para digitar APAGAR');
+      modal().querySelector('input[type=text]').value = 'apagar';
+      modal().querySelector('.swal2-confirm').click();
+      await espera(200);
+      ok(!!modal() && /exatamente APAGAR/.test(modal().textContent) && (await usuarios()).length === 9, 'apagar tudo: texto diferente é recusado e nada some');
+      modal().querySelector('input[type=text]').value = 'APAGAR';
+      modal().querySelector('.swal2-confirm').click();
+      await ate(() => linhas().length === 0, 150);
+      st = await status();
+      ok((await usuarios()).length === 0 && st.templates === 0 && linhas().length === 0, 'apagar tudo: leitor e lista vazios');
+      ok(visivel(d.getElementById('pessoas-vazio')) && /Nenhuma pessoa cadastrada/.test(d.getElementById('pessoas-vazio').textContent), 'apagar tudo: a tela avisa que não há ninguém');
+
+      ok(Array.from(d.querySelectorAll('button')).every(b => b.textContent.trim() || b.getAttribute('aria-label')), 'todo botão tem texto ou aria-label');
+      ok(Array.from(d.querySelectorAll('input,select')).filter(i => !i.closest('.swal2-container')).every(i => i.getAttribute('aria-label') || i.closest('label') || i.id), 'todo campo tem rótulo');
+    } catch (e) {
+      falhas++; log.push('FALHA exceção no teste: ' + e.message + ' @' + (e.stack || '').split('\n')[1]);
+    }
+    f.remove();
+    document.getElementById('resultado').textContent = 'FALHAS: ' + falhas + '\n' + log.join('\n');
+  };
+</script>
+</body>
+</html>

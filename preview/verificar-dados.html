@@ -1,0 +1,137 @@
+<!doctype html>
+<!-- Página de TESTE das telas Digitais, Dashboard e LED. Precisa do servidor de SIMULAÇÃO com dados
+     de demonstração:  node preview/servidor_teste.mjs --dados demo   Resultado em #resultado. -->
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Verificar dados</title></head>
+<body>
+<pre id="resultado">rodando…</pre>
+<iframe id="f" width="1440" height="900" src="/#visao"></iframe>
+<script>
+  const f = document.getElementById('f');
+  const log = [];
+  let falhas = 0;
+  const ok = (cond, nome) => { if (!cond) falhas++; log.push((cond ? 'ok    ' : 'FALHA ') + nome); };
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const visivel = el => !!el && el.offsetParent !== null;
+  async function ate(cond, max) {
+    for (let i = 0; i < (max || 300) && !cond(); i++) { await fetch('/_sim/contadores', { cache: 'no-store' }); await espera(40); }
+    return cond();
+  }
+  f.onload = async () => {
+    try {
+      const d = f.contentDocument, w = f.contentWindow;
+      const txt = n => (d.querySelector('[data-b="' + n + '"]') || {}).textContent;
+      const ir = async tela => { w.location.hash = '#' + tela; await ate(() => visivel(d.querySelector('[data-tela="' + tela + '"]'))); };
+      await ate(() => d.body.dataset.conexao === 'ok');
+      await ate(() => /^\d+$/.test(txt('eventos-total') || ''));
+
+      // hora do navegador
+      const st = await fetch('/api/status').then(r => r.json());
+      ok(st.hora > 1700000000, 'hora: o painel enviou a hora do aparelho ao ESP32');
+
+      // Visão geral alimentada pelo banco
+      ok(d.querySelectorAll('#lista-eventos li').length === 5 && !d.querySelector('#lista-eventos .vazio'), 'visão: 5 eventos recentes do banco');
+      ok(/^\d\d:\d\d$/.test((d.querySelector('#lista-eventos .ev-hora') || {}).textContent || ''), 'visão: eventos com horário real (HH:MM)');
+      ok(/aprovados/.test(txt('eventos-sub') || ''), 'visão: KPI de acessos mostra aprovados e negados');
+      ok(d.querySelectorAll('#grafico path.l-total').length === 1, 'visão: gráfico de 12 h desenhado com dados');
+
+      // Digitais
+      await ir('digitais');
+      ok(d.querySelectorAll('#tabela-pessoas tbody tr').length === 9, 'digitais: 9 pessoas na tabela');
+      ok(txt('d-pessoas') === '9' && /^9 de 162$/.test(txt('d-memoria')) && /153 vagas livres/.test(txt('d-memoria-sub')), 'digitais: resumo (9 pessoas, 9 de 162, 153 vagas)');
+      const linhas = Array.from(d.querySelectorAll('#tabela-pessoas tbody tr'));
+      ok(linhas.every(tr => /\d{2}\/\d{2}/.test(tr.textContent)), 'digitais: cada linha mostra a data de cadastro');
+      ok(linhas.some(tr => Number(tr.querySelectorAll('td')[8].textContent) > 0), 'digitais: contagem de acessos por pessoa');
+      ok(d.querySelector('a[href="/usuarios.csv"]') && d.querySelector('a[href="/usuarios.csv"]').hasAttribute('download'), 'digitais: link para baixar .csv');
+      ok(linhas.map(tr => tr.querySelector('.col-nome').textContent).join() === linhas.map(tr => tr.querySelector('.col-nome').textContent).sort((a, b) => a.localeCompare(b, 'pt-BR')).join(), 'digitais: ordenadas por nome');
+
+      // Dashboard
+      await ir('dashboard');
+      ok(txt('k-pessoas') === '9', 'dashboard: KPI pessoas = 9');
+      ok(/^\d+$/.test(txt('k-hoje')) && /^\d+$/.test(txt('k-negados')) && /^\d+%$/.test(txt('k-taxa')), 'dashboard: KPIs numéricos (hoje, negados, taxa)');
+      ok(d.querySelectorAll('#grafico-horas path.l-total').length === 1 && d.querySelectorAll('#grafico-dias path.l-total').length === 1, 'dashboard: gráfico por hora e por dia desenhados');
+      ok(d.querySelectorAll('#grafico-dias text').length > 6 && /\d\d\/\d\d/.test(d.getElementById('grafico-dias').textContent), 'dashboard: eixo de 7 dias com datas');
+      ok(d.querySelectorAll('#rank-pessoas li.barra').length >= 3 && d.querySelectorAll('#rank-cursos li.barra').length >= 2, 'dashboard: ranking de pessoas e de cursos');
+      const barras = Array.from(d.querySelectorAll('#rank-pessoas .barra-valor')).map(e => Number(e.textContent));
+      ok(barras.every((v, i) => i === 0 || v <= barras[i - 1]), 'dashboard: ranking em ordem decrescente');
+      ok(d.querySelectorAll('#lista-eventos-dash li').length === 8, 'dashboard: últimos 8 eventos');
+      ok(d.querySelector('a[href="/eventos.csv"]') && d.getElementById('btn-limpar-eventos'), 'dashboard: exportar e apagar histórico');
+      ok(d.getElementById('grafico-horas').getAttribute('aria-label').startsWith('Eventos do leitor'), 'dashboard: gráfico com descrição acessível');
+
+      // Filtro de período do dashboard
+      const evAll = await fetch('/api/eventos?limite=1000').then(r => r.json());
+      const p2 = n => String(n).padStart(2, '0');
+      const ch = dt => dt.getFullYear() + '-' + p2(dt.getMonth() + 1) + '-' + p2(dt.getDate());
+      const agoraD = new Date();
+      const diaN = n => ch(new Date(agoraD.getFullYear(), agoraD.getMonth(), agoraD.getDate() - n));
+      const epochDia = (str, fim) => { const q = str.split('-').map(Number); return new Date(q[0], q[1] - 1, q[2] + (fim ? 1 : 0)).getTime() / 1000; };
+      const contar = (de, ate) => { const ini = epochDia(de), fimE = epochDia(ate, true); const l = evAll.filter(e => e.t >= ini && e.t < fimE); return { a: l.filter(e => e.tipo === 'reconhecido').length, n: l.filter(e => e.tipo === 'negado').length, tot: l.length }; };
+      const campoData = (id, v) => { const c = d.getElementById(id); c.value = v; c.dispatchEvent(new Event('change', { bubbles: true })); };
+      ok(txt('k-hoje-rot') === 'Acessos hoje' && /todo o histórico/i.test(txt('dash-resumo')), 'período: sem filtro mostra "Acessos hoje" e o resumo de todo o histórico');
+      // exemplo do pedido: de uma data até hoje (aqui, 6 dias atrás até hoje)
+      campoData('dash-de', diaN(6)); campoData('dash-ate', diaN(0));
+      const e6 = contar(diaN(6), diaN(0));
+      ok(txt('k-hoje-rot') === 'Acessos no período' && txt('k-hoje') === String(e6.a) && txt('k-negados') === String(e6.n), 'período: KPIs do intervalo De/Até batem com o histórico (' + e6.a + ' aprovados, ' + e6.n + ' negados)');
+      ok(new RegExp(String(e6.tot) + ' eventos').test(txt('dash-resumo')) && /Período:/.test(txt('dash-resumo')), 'período: resumo mostra o intervalo e a contagem');
+      ok(d.querySelectorAll('#grafico-dias path.l-total').length === 1 && /Acessos por dia \(\d\d\/\d\d a \d\d\/\d\d\)/.test(txt('t-dias')) && /hora do dia/.test(txt('t-horas')), 'período: títulos e gráficos trocam para o intervalo');
+      ok(d.querySelectorAll('#grafico-horas text').length >= 5 && /\d\dh/.test(d.getElementById('grafico-horas').textContent), 'período: gráfico por hora do dia (00h a 23h)');
+      const soma = Array.from(d.querySelectorAll('#rank-pessoas .barra-valor')).reduce((t, e) => t + Number(e.textContent), 0);
+      ok(soma <= e6.a && soma > 0, 'período: ranking de pessoas só conta o intervalo');
+      ok(d.querySelector('#periodo-atalhos [data-atalho="7"]').getAttribute('aria-pressed') === 'true', 'período: o atalho "Últimos 7 dias" aparece marcado');
+      d.querySelector('#periodo-atalhos [data-atalho="hoje"]').click();
+      const eh = contar(diaN(0), diaN(0));
+      ok(d.getElementById('dash-de').value === diaN(0) && d.getElementById('dash-ate').value === diaN(0) && txt('k-hoje') === String(eh.a), 'período: atalho "Hoje" preenche as datas e atualiza os KPIs');
+      d.querySelector('#periodo-atalhos [data-atalho="semana"]').click();
+      const segunda = diaN((agoraD.getDay() + 6) % 7);
+      ok(d.getElementById('dash-de').value === segunda && d.getElementById('dash-ate').value === diaN(0), 'período: "Esta semana" vai da segunda-feira até hoje (' + segunda + ')');
+      campoData('dash-de', diaN(0)); campoData('dash-ate', diaN(3));
+      ok(d.getElementById('dash-de').value === d.getElementById('dash-ate').value, 'período: "Até" antes de "De" não deixa o intervalo invertido');
+      // intervalo sem eventos
+      const ontemMais = diaN(400);
+      campoData('dash-de', ontemMais); campoData('dash-ate', ontemMais);
+      ok(txt('k-hoje') === '0' && txt('k-taxa') === '--' && /Nenhum acesso neste período/.test(d.getElementById('rank-pessoas').textContent), 'período: intervalo sem eventos mostra zero e avisa, sem erro');
+      // download do período
+      campoData('dash-de', diaN(6)); campoData('dash-ate', diaN(0));
+      let blobP = null;
+      w.URL.createObjectURL = b => { blobP = b; return 'blob:teste'; };
+      d.getElementById('dash-csv').click();
+      await espera(100);
+      const csvP = blobP ? await blobP.text() : '';
+      ok(csvP.split('\r\n')[0] === 'epoch;data_hora;tipo;id;nome;confianca;detalhe' && csvP.trim().split('\r\n').length === e6.tot + 1, 'período: "Baixar este período" gera .csv só com os eventos do intervalo (' + e6.tot + ' linhas)');
+      d.getElementById('dash-limpar').click();
+      ok(txt('k-hoje-rot') === 'Acessos hoje' && d.getElementById('dash-de').value === '' && /todo o histórico/i.test(txt('dash-resumo')), 'período: "Limpar período" volta ao padrão');
+
+      // LEDs
+      await ir('config');
+      await ate(() => d.querySelectorAll('#led-lista .led-linha').length === 9);
+      ok(d.querySelectorAll('#led-lista .led-linha').length === 9, 'led: 9 situações na tela de Configurações');
+      const l2 = d.querySelector('.led-linha[data-chave="rec_sucesso"]');
+      ok(l2.querySelector('[name=cor]').value === '#00ff00' && l2.querySelector('[name=efeito]').value === 'fixo', 'led: valores atuais carregados do ESP32');
+      ok(d.querySelector('.led-linha[data-chave="cad_aguardando"] [name=efeito]').value === 'pisca', 'led: efeito "pisca" carregado');
+      const cor = l2.querySelector('[name=cor]');
+      cor.value = '#0000ff'; cor.dispatchEvent(new Event('input', { bubbles: true }));
+      const ef = l2.querySelector('[name=efeito]'); ef.value = 'pisca'; ef.dispatchEvent(new Event('change', { bubbles: true }));
+      d.getElementById('btn-led-salvar').click();
+      await ate(() => d.querySelector('.swal2-popup.bc-modal input[type=password]'));
+      ok(!!d.querySelector('.swal2-popup.bc-modal input[type=password]'), 'led: salvar sem login pede a senha de administrador');
+      d.querySelector('.swal2-popup.bc-modal input[type=password]').value = 'admin';
+      d.querySelector('.swal2-popup.bc-modal .swal2-confirm').click();
+      await ate(() => !d.querySelector('.swal2-popup.bc-modal'), 100);
+      await ate(async () => false, 15);
+      await espera(600);
+      const led = await fetch('/api/led').then(r => r.json());
+      ok(led[1].cor === '#0000FF' && led[1].efeito === 'pisca', 'led: "Salvar cores" gravou a nova configuração');
+      ok(!!d.querySelector('.swal2-toast') && /LED salvas/.test(d.querySelector('.swal2-toast').textContent), 'led: aviso de sucesso');
+      ok(/^\d+ de 162|162/.test(d.body.textContent) && /\d+ digitais|^9$/.test(txt('templates') || ''), 'config: capacidade e digitais do leitor vêm do ESP32');
+
+      ok(Array.from(d.querySelectorAll('button')).every(b => b.textContent.trim() || b.getAttribute('aria-label')), 'todo botão tem texto ou aria-label');
+      ok(Array.from(d.querySelectorAll('input,select')).filter(i => !i.closest('.swal2-container')).every(i => i.getAttribute('aria-label') || i.closest('label') || i.id), 'todo campo tem rótulo');
+    } catch (e) {
+      falhas++; log.push('FALHA exceção no teste: ' + e.message + ' @' + (e.stack || '').split('\n')[1]);
+    }
+    f.remove();
+    document.getElementById('resultado').textContent = 'FALHAS: ' + falhas + '\n' + log.join('\n');
+  };
+</script>
+</body>
+</html>
