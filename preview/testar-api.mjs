@@ -1,6 +1,6 @@
 // Teste do contrato HTTP do cadastro contra o servidor de SIMULAÇÃO (preview/servidor_teste.mjs).
 // Confere as regras da API e do fluxo. NÃO prova o comportamento do sensor físico nem do ESP32
-// (a máquina de estados real é testada em firmware/test com `pio test -e native`).
+// (a máquina de estados real é testada em Reconhecimento_digital_ESP32/test com `pio test -e native`).
 //
 // Uso: node preview/testar-api.mjs            (inclui 1 teste em tempo real de 31 s)
 //      node preview/testar-api.mjs --rapido   (pula o teste de 31 s)

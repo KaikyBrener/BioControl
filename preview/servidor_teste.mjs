@@ -54,7 +54,7 @@ let postsApi = 0;      // comandos POST que chegaram ao 'ESP32'
 let consultasStatus = 0; // GET /api/status que chegaram
 const agora = () => Date.now() + deslocamentoMs;
 
-// ---- Banco simulado (espelha firmware/src/banco.cpp) ----
+// ---- Banco simulado (espelha Reconhecimento_digital_ESP32/src/banco.cpp) ----
 const usuarios = new Map();     // id -> { id, nome, matricula, curso, dedo, criadoEm, tipo, presente, ultimaMarca }
 const sensorIds = new Set();    // digitais gravadas na memória do sensor (podem não ter cadastro)
 let eventos = [];               // { t, up, tipo, id, nome, c, d }
@@ -76,7 +76,7 @@ const MAX_LOGS = 25;
 const logs = [];
 const log = (m) => { logs.push(m); if (logs.length > MAX_LOGS) logs.shift(); };
 
-// ---- Máquina de estados (espelha firmware/include/maquina_cadastro.h) ----
+// ---- Máquina de estados (espelha Reconhecimento_digital_ESP32/include/maquina_cadastro.h) ----
 const ETAPA = { PREPARANDO: 0, PRIMEIRA: 1, RETIRAR: 2, SEGUNDA: 3, GRAVANDO: 4 };
 const m = { ativo: false, inicio: 0, fim: 0, etapa: 0, tentativa: 0, resultado: 'nenhum', motivo: '', id: 0, pendente: null };
 const proximoId = () => { let i = 1; while (usuarios.has(i) || sensorIds.has(i)) i++; return i; };
@@ -197,7 +197,7 @@ if (arg('leituras', false) === true) setInterval(() => {
   else lerDigital(ids[n % ids.length]);
 }, 9000);
 
-// ---- Administrador (espelha firmware/src/admin.cpp) ----
+// ---- Administrador (espelha Reconhecimento_digital_ESP32/src/admin.cpp) ----
 const sessoes = new Set();
 let erros = 0, bloqueadoAte = 0;
 const cookieSessao = (req) => { const m1 = /(?:^|;\s*)bc_sessao=([^;]+)/.exec(req.headers.cookie || ''); return m1 ? m1[1] : ''; };
@@ -208,7 +208,7 @@ function exigirAdmin(req, res) {
   return false;
 }
 
-// ---- Manutenção do leitor (espelha firmware/src/manutencao.cpp) ----
+// ---- Manutenção do leitor (espelha Reconhecimento_digital_ESP32/src/manutencao.cpp) ----
 const manut = { tipo: 0, feito: 0, total: 0, novas: 0, resultado: 'nenhum', fila: [] };
 function podeManutencao(res) {
   if (!SENSOR_OK) { json(res, 503, { mensagem: 'Leitor biométrico indisponível.', codigo: 'sensor_indisponivel' }); return false; }
@@ -254,7 +254,7 @@ setInterval(() => {
   }
 }, MANUT_MS);
 
-// ---- LEDs (mesma tabela de firmware/include/led_config.h) ----
+// ---- LEDs (mesma tabela de Reconhecimento_digital_ESP32/include/led_config.h) ----
 const ledPadrao = () => [
   ['rec_aguardando', 'Reconhecimento: aguardando o dedo', '#0000FF', 'fixo', 500],
   ['rec_sucesso', 'Digital reconhecida (entrada)', '#00FF00', 'fixo', 500],
