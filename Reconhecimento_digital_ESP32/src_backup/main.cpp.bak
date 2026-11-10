@@ -1,0 +1,469 @@
+
+#include <Arduino.h>
+#include <Adafruit_Fingerprint.h>
+
+// ===== PINOS =====
+const int SENSOR_RX = 16;
+const int SENSOR_TX = 17;
+const int BOTAO_PIN = 25;
+
+// ATENCAO: estes nomes sao provisórios!
+// O teste inicial vai ajudar a descobrir qual pino acende cada cor.
+const int LED_R_PIN = 27;
+const int LED_G_PIN = 12;
+const int LED_B_PIN = 14;
+
+// Assumindo LED RGB de catodo comum (GND comum)
+const bool LED_COMMON_ANODE = false;
+
+// Limite informado para o sensor
+const uint16_t CAPACIDADE_SENSOR = 162;
+
+// ===== LEITOR =====
+HardwareSerial sensorSerial(2);
+Adafruit_Fingerprint finger(&sensorSerial);
+
+// ===== MODO =====
+enum Modo {
+  RECONHECIMENTO,
+  CADASTRO
+};
+
+Modo modoAtual = RECONHECIMENTO;
+
+// ===== BOTAO =====
+bool botaoAnterior = HIGH;
+unsigned long ultimoDebounce = 0;
+const unsigned long DEBOUNCE_MS = 50;
+
+// ===== LED =====
+unsigned long ultimoPisca = 0;
+bool estadoPisca = false;
+
+// ===== CONTROLE =====
+bool operacaoEmAndamento = false;
+
+void escreverCanal(int pino, bool ligado) {
+  digitalWrite(pino, LED_COMMON_ANODE ? !ligado : ligado);
+}
+
+void ledRGB(bool vermelho, bool verde, bool azul) {
+  escreverCanal(LED_R_PIN, vermelho);
+  escreverCanal(LED_G_PIN, verde);
+  escreverCanal(LED_B_PIN, azul);
+}
+
+void ledApagado() {
+  ledRGB(false, false, false);
+}
+
+void ledVerde() {
+  ledRGB(false, true, false);
+}
+
+void ledVermelho() {
+  ledRGB(true, false, false);
+}
+
+void ledAzul() {
+  ledRGB(false, false, true);
+}
+
+void ledAmarelo() {
+  ledRGB(true, true, false);
+}
+
+// Testa cada pino individualmente para identificar as cores
+void testarCores() {
+  Serial.println();
+  Serial.println("=== TESTE DO LED RGB ===");
+  Serial.println("Observe qual cor acende em cada etapa.");
+
+  int pinos[] = {LED_R_PIN, LED_G_PIN, LED_B_PIN};
+
+  for (int i = 0; i < 3; i++) {
+    ledApagado();
+
+    Serial.print("Teste do GPIO ");
+    Serial.println(pinos[i]);
+
+    escreverCanal(pinos[i], true);
+    delay(1800);
+  }
+
+  ledApagado();
+  Serial.println("Fim do teste RGB.");
+  Serial.println("Anote a cor correspondente a cada GPIO.");
+}
+
+// Retorna true quando o botao muda o modo
+bool verificarBotao() {
+  bool leitura = digitalRead(BOTAO_PIN);
+
+  if (leitura != botaoAnterior) {
+    ultimoDebounce = millis();
+  }
+
+  static bool estadoEstavel = HIGH;
+
+  if (millis() - ultimoDebounce > DEBOUNCE_MS) {
+    if (leitura != estadoEstavel) {
+      estadoEstavel = leitura;
+
+      if (estadoEstavel == LOW) {
+        modoAtual = (modoAtual == RECONHECIMENTO)
+                    ? CADASTRO
+                    : RECONHECIMENTO;
+
+        Serial.println();
+        Serial.println("===== MODO ALTERADO =====");
+        Serial.print("Modo atual: ");
+        Serial.println(
+          modoAtual == CADASTRO
+          ? "CADASTRO"
+          : "RECONHECIMENTO"
+        );
+
+        ledApagado();
+        estadoPisca = false;
+        ultimoPisca = millis();
+
+        return true;
+      }
+    }
+  }
+
+  botaoAnterior = leitura;
+  return false;
+}
+
+void atualizarLED() {
+  unsigned long intervalo =
+    (modoAtual == CADASTRO) ? 700 : 300;
+
+  if (millis() - ultimoPisca >= intervalo) {
+    ultimoPisca = millis();
+    estadoPisca = !estadoPisca;
+
+    if (modoAtual == CADASTRO) {
+      // Pisca vermelho durante o cadastro
+      if (estadoPisca) ledVermelho();
+      else ledApagado();
+    } else {
+      // Pisca azul durante o reconhecimento
+      if (estadoPisca) ledAzul();
+      else ledApagado();
+    }
+  }
+}
+
+// Aguarda uma imagem, permitindo alternar o modo
+// Retorna false se o usuario trocar de modo
+bool capturarDigital(const char* mensagem) {
+  Serial.println(mensagem);
+
+  while (true) {
+    if (verificarBotao()) {
+      Serial.println("Operacao interrompida pela troca de modo.");
+      return false;
+    }
+
+    atualizarLED();
+
+    uint8_t resultado = finger.getImage();
+
+    if (resultado == FINGERPRINT_OK) {
+      ledApagado();
+      return true;
+    }
+
+    if (resultado != FINGERPRINT_NOFINGER &&
+        resultado != FINGERPRINT_PACKETRECIEVEERR) {
+      Serial.print("Erro na leitura: ");
+      Serial.println(resultado);
+    }
+
+    delay(30);
+  }
+}
+
+// Aguarda a retirada do dedo
+bool aguardarRetirada() {
+  Serial.println("Retire o dedo do sensor.");
+
+  while (true) {
+    if (verificarBotao()) {
+      return false;
+    }
+
+    atualizarLED();
+
+    if (finger.getImage() == FINGERPRINT_NOFINGER) {
+      delay(400);
+      return true;
+    }
+
+    delay(30);
+  }
+}
+
+// Procura o primeiro ID que nao possui modelo carregado.
+// A verificacao sera validada no sensor durante os testes.
+int encontrarIDLivre() {
+  for (uint16_t id = 1; id <= CAPACIDADE_SENSOR; id++) {
+    if (verificarBotao()) {
+      return -1;
+    }
+
+    uint8_t resultado = finger.loadModel(id);
+
+    if (resultado == FINGERPRINT_OK) {
+      // ID ocupado: testar o proximo
+      continue;
+    }
+
+    if (resultado == FINGERPRINT_PACKETRECIEVEERR) {
+      Serial.println("Erro de comunicacao ao consultar os IDs.");
+      return -1;
+    }
+
+    // Modelo nao carregado: candidato a ID livre
+    return id;
+  }
+
+  return 0; // Sem vagas
+}
+
+// Conta quantos IDs estao ocupados
+int contarIDsOcupados() {
+  int ocupados = 0;
+
+  for (uint16_t id = 1; id <= CAPACIDADE_SENSOR; id++) {
+    if (verificarBotao()) {
+      return -1;
+    }
+
+    uint8_t resultado = finger.loadModel(id);
+
+    if (resultado == FINGERPRINT_OK) {
+      ocupados++;
+    } else if (resultado == FINGERPRINT_PACKETRECIEVEERR) {
+      Serial.println("Falha de comunicacao ao contar IDs.");
+      return -1;
+    }
+  }
+
+  return ocupados;
+}
+
+// ===== CADASTRO =====
+void executarCadastro() {
+  if (operacaoEmAndamento) return;
+  operacaoEmAndamento = true;
+
+  Serial.println();
+  Serial.println("=== MODO CADASTRO ===");
+
+  int id = encontrarIDLivre();
+
+  if (id < 0) {
+    Serial.println("Consulta interrompida ou erro no sensor.");
+    operacaoEmAndamento = false;
+    return;
+  }
+
+  if (id == 0) {
+    Serial.println("MEMORIA CHEIA! Nenhum ID livre.");
+    ledAmarelo();
+    operacaoEmAndamento = false;
+    return;
+  }
+
+  int ocupados = contarIDsOcupados();
+
+  if (ocupados < 0) {
+    operacaoEmAndamento = false;
+    return;
+  }
+
+  Serial.print("Proximo ID livre: ");
+  Serial.println(id);
+
+  Serial.print("IDs ocupados: ");
+  Serial.println(ocupados);
+
+  Serial.print("Vagas restantes antes do cadastro: ");
+  Serial.println(CAPACIDADE_SENSOR - ocupados);
+
+  if (!capturarDigital("Coloque o dedo para a primeira leitura.")) {
+    operacaoEmAndamento = false;
+    return;
+  }
+
+  if (finger.image2Tz(1) != FINGERPRINT_OK) {
+    Serial.println("Falha ao processar a primeira leitura.");
+    ledApagado();
+    operacaoEmAndamento = false;
+    return;
+  }
+
+  if (!aguardarRetirada()) {
+    operacaoEmAndamento = false;
+    return;
+  }
+
+  if (!capturarDigital("Coloque o MESMO dedo novamente.")) {
+    operacaoEmAndamento = false;
+    return;
+  }
+
+  if (finger.image2Tz(2) != FINGERPRINT_OK) {
+    Serial.println("Falha ao processar a segunda leitura.");
+    ledApagado();
+    operacaoEmAndamento = false;
+    return;
+  }
+
+  if (finger.createModel() != FINGERPRINT_OK) {
+    Serial.println("As leituras nao combinaram. Cadastro cancelado.");
+    ledVermelho();
+    operacaoEmAndamento = false;
+    return;
+  }
+
+  if (finger.storeModel(id) == FINGERPRINT_OK) {
+    Serial.println();
+    Serial.println("CADASTRO CONCLUIDO!");
+    Serial.print("Digital salva no ID: ");
+    Serial.println(id);
+
+    int restantes = CAPACIDADE_SENSOR - ocupados - 1;
+
+    Serial.print("Vagas restantes: ");
+    Serial.println(restantes);
+
+    ledVerde();
+  } else {
+    Serial.println("Erro ao salvar a digital.");
+    ledVermelho();
+  }
+
+  operacaoEmAndamento = false;
+}
+
+// ===== RECONHECIMENTO =====
+void executarReconhecimento() {
+  if (operacaoEmAndamento) return;
+  operacaoEmAndamento = true;
+
+  Serial.println();
+  Serial.println("=== MODO RECONHECIMENTO ===");
+  Serial.println("Aguardando digital...");
+
+  while (modoAtual == RECONHECIMENTO) {
+    if (verificarBotao()) break;
+
+    atualizarLED();
+
+    uint8_t resultado = finger.getImage();
+
+    if (resultado == FINGERPRINT_NOFINGER) {
+      delay(30);
+      continue;
+    }
+
+    if (resultado != FINGERPRINT_OK) {
+      delay(100);
+      continue;
+    }
+
+    if (finger.image2Tz() != FINGERPRINT_OK) {
+      Serial.println("Falha ao processar a digital.");
+      delay(300);
+      continue;
+    }
+
+    resultado = finger.fingerFastSearch();
+
+    if (resultado == FINGERPRINT_OK) {
+      Serial.println();
+      Serial.println("DIGITAL RECONHECIDA!");
+      Serial.print("ID encontrado: ");
+      Serial.println(finger.fingerID);
+      Serial.print("Confianca: ");
+      Serial.println(finger.confidence);
+
+      ledVerde();
+
+      // Mantem verde por 2 segundos
+      unsigned long inicio = millis();
+
+      while (millis() - inicio < 2000) {
+        if (verificarBotao()) break;
+        delay(10);
+      }
+
+      if (modoAtual == RECONHECIMENTO) {
+        ledApagado();
+      }
+    } else if (resultado == FINGERPRINT_NOTFOUND) {
+      Serial.println("Digital nao cadastrada.");
+      ledVermelho();
+      delay(800);
+      ledApagado();
+    }
+
+    // Aguarda retirada do dedo
+    while (finger.getImage() != FINGERPRINT_NOFINGER) {
+      if (verificarBotao()) break;
+      atualizarLED();
+      delay(30);
+    }
+  }
+
+  operacaoEmAndamento = false;
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(BOTAO_PIN, INPUT_PULLUP);
+
+  pinMode(LED_R_PIN, OUTPUT);
+  pinMode(LED_G_PIN, OUTPUT);
+  pinMode(LED_B_PIN, OUTPUT);
+
+  ledApagado();
+
+  delay(500);
+
+  testarCores();
+
+  sensorSerial.begin(57600, SERIAL_8N1, SENSOR_RX, SENSOR_TX);
+  finger.begin(57600);
+
+  if (!finger.verifyPassword()) {
+    Serial.println("ERRO: leitor biometrico nao encontrado!");
+
+    while (true) {
+      ledVermelho();
+      delay(250);
+      ledApagado();
+      delay(250);
+    }
+  }
+
+  Serial.println("Leitor biometrico conectado.");
+  Serial.println("Modo inicial: RECONHECIMENTO");
+  Serial.println("Pressione o botao para alternar o modo.");
+}
+
+void loop() {
+  if (modoAtual == RECONHECIMENTO) {
+    executarReconhecimento();
+  } else {
+    executarCadastro();
+  }
+
+  delay(20);
+}
