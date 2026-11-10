@@ -1,0 +1,5 @@
+SweetAlert2 11.26.25 (licença MIT, veja LICENSE-sweetalert2.txt)
+Origem: pacote npm "sweetalert2@11.26.25" (dist/sweetalert2.min.js e dist/sweetalert2.min.css), sem alterações.
+Os arquivos NÃO passam pelo minificador de tools/gerar_web.py: são só comprimidos com gzip.
+Servidos localmente pelo ESP32 em /sweetalert2.min.js e /sweetalert2.min.css (sem CDN, sem internet).
+Para atualizar: baixe a nova versão do pacote npm, substitua os dois arquivos e rode py tools/gerar_web.py.
