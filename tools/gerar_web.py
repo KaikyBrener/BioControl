@@ -1,4 +1,4 @@
-"""Gera firmware/include/web_assets.h a partir de web/ (index.html, app.css, app.js).
+"""Gera Reconhecimento_digital_ESP32/include/web_assets.h a partir de web/ (index.html, app.css, app.js).
 
 O que faz:
   1. Substitui os marcadores {{...}} do HTML por valores lidos do próprio firmware
@@ -23,7 +23,7 @@ except NameError:
     RAIZ = Path(__file__).resolve().parent.parent
 
 WEB = RAIZ / "web"
-FIRMWARE = RAIZ / "firmware"
+FIRMWARE = RAIZ / "Reconhecimento_digital_ESP32"
 DIST = RAIZ / "dist"
 SAIDA_H = FIRMWARE / "include" / "web_assets.h"
 
