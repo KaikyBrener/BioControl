@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Visão Geral · BioControl</title>
+<link rel="icon" href="data:,">
+<script>var t;try{t=localStorage.getItem('bc-tema')}catch(e){}if(t!=='claro'&&t!=='escuro')t=matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'claro';document.documentElement.setAttribute('data-theme',t)</script>
+<link rel="stylesheet" href="sweetalert2.min.css?v=8c5be1cf">
+<link rel="stylesheet" href="app.css?v=7a560a71">
+</head>
+<body data-rede="Biometria-ESP32" data-max-clientes="4" data-conexao="espera" data-modo="">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-digital" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1-.1 2.5-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .13-5.35 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+<symbol id="i-arquivo" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+<symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.86a10 10 0 0 1 14 0M8.5 16.43a5 5 0 0 1 7 0"/></symbol>
+<symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M5 12.86a10 10 0 0 1 5.17-2.69M19 12.86a10 10 0 0 0-2-1.52M2 8.82a15 15 0 0 1 4.18-2.64M22 8.82a15 15 0 0 0-11.29-3.76M2 2l20 20"/></symbol>
+<symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-escudo" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+<symbol id="i-escudo-alerta" viewBox="0 0 24 24"><use href="#i-escudo"/><path d="M12 8v4M12 16h.01"/></symbol>
+<symbol id="i-usuario-mais" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+<symbol id="i-usuario" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="i-usuarios" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+<symbol id="i-calendario" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+<symbol id="i-lua" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+<symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-x-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+<symbol id="i-mais-circulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></symbol>
+<symbol id="i-pausar" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+<symbol id="i-baixar" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-atividade" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+<symbol id="i-trocar" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"/></symbol>
+<symbol id="i-lista" viewBox="0 0 24 24"><path d="M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13"/></symbol>
+<symbol id="i-servidor" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+<symbol id="i-codigo" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+<symbol id="i-lampada" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/></symbol>
+<symbol id="i-alerta" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></symbol>
+<symbol id="i-grafico" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-3M12 16V8M17 16v-6"/></symbol>
+<symbol id="i-editar" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+<symbol id="i-lixeira" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></symbol>
+<symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-cadeado" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="i-cadeado-aberto" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
+<symbol id="i-sincronizar" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></symbol>
+<symbol id="i-presenca" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></symbol>
+<symbol id="i-ponto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<aside class="app-sidebar" id="sidebar">
+<a class="brand" href="#visao">
+<span class="brand-logo" aria-hidden="true"><svg class="ic"><use href="#i-digital"/></svg></span>
+<span><span class="brand-nome">BioControl</span><span class="brand-sub">Leitor Biométrico ESP32</span></span>
+</a>
+<nav aria-label="Menu principal">
+<ul class="nav-sidebar">
+<li><a class="nav-link" href="#visao" data-nav="visao"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Visão Geral</a></li>
+<li><a class="nav-link" href="#operacao" data-nav="operacao"><svg class="ic" aria-hidden="true"><use href="#i-digital"/></svg>Operação Biométrica</a></li>
+<li><a class="nav-link" href="#digitais" data-nav="digitais"><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg>Digitais</a></li>
+<li><a class="nav-link" href="#presenca" data-nav="presenca"><svg class="ic" aria-hidden="true"><use href="#i-presenca"/></svg>Presença</a></li>
+<li><a class="nav-link" href="#dashboard" data-nav="dashboard"><svg class="ic" aria-hidden="true"><use href="#i-grafico"/></svg>Dashboard</a></li>
+<li><a class="nav-link" href="#logs" data-nav="logs"><svg class="ic" aria-hidden="true"><use href="#i-arquivo"/></svg>Logs e Diagnóstico</a></li>
+<li><a class="nav-link" href="#config" data-nav="config"><svg class="ic" aria-hidden="true"><use href="#i-ajustes"/></svg>Configurações</a></li>
+</ul>
+</nav>
+<div class="sb-status">
+<strong><span class="dot dot-con" aria-hidden="true"></span><span data-b="conexao">Conectando…</span></strong>
+<span>IP: <span data-b="ip">--</span></span>
+<span>Rede: Biometria-ESP32</span>
+</div>
+</aside>
+<div class="app-main">
+<header class="app-header">
+<button class="btn-icone btn-menu" id="btn-menu" type="button" aria-label="Recolher menu lateral" aria-controls="sidebar" aria-expanded="true"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+<span class="brand-logo header-logo" aria-hidden="true"><svg class="ic"><use href="#i-digital"/></svg></span>
+<h1 class="app-titulo"><span class="d-none d-lg-inline" id="titulo">Visão Geral</span><span class="d-lg-none" id="titulo-m">BioControl</span></h1>
+<span class="header-ip"><svg class="ic" aria-hidden="true"><use href="#i-wifi"/></svg><span data-b="ip">--</span></span>
+<button class="btn-admin" id="btn-admin" type="button" aria-label="Entrar como administrador"><svg class="ic" aria-hidden="true"><use id="ic-admin" href="#i-cadeado"/></svg><span data-b="txt-admin">Admin</span></button>
+<button class="btn-icone btn-tema" id="btn-tema" type="button" aria-label="Ativar tema escuro"><svg class="ic" aria-hidden="true"><use id="ic-tema" href="#i-lua"/></svg></button>
+</header>
+<main class="app-content" id="conteudo" tabindex="-1">
+<div class="alert alert-danger" id="alerta-conexao" role="status"></div>
+<div class="toast" id="aviso" role="status"></div>
+<section data-tela="visao" aria-label="Visão Geral">
+<div class="boas-vindas">
+<div>
+<h2 class="boas-vindas-titulo">Bem-vindo!</h2>
+<p class="text-secondary d-none d-lg-block">Sistema de controle biométrico</p>
+<p class="text-secondary d-lg-none"><span data-b="data">--</span> · <span data-b="hora-curta">--</span></p>
+</div>
+<div class="relogio d-none d-lg-flex">
+<svg class="ic" aria-hidden="true"><use href="#i-relogio"/></svg>
+<div><span class="text-secondary small" data-b="data">--</span><strong class="relogio-hora" data-b="hora">--</strong></div>
+</div>
+</div>
+<p class="chip-conexao d-lg-none mb-3"><span class="dot dot-con" aria-hidden="true"></span><span data-b="conexao-chip">Conectando…</span></p>
+<div class="row g-3 mb-4">
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-success">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-digital"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Status do leitor</span>
+<span class="info-box-number" data-b="leitor">--</span>
+<span class="info-box-sub" data-b="leitor-sub">Carregando…</span>
+</div>
+</div>
+</div>
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-primary">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-escudo"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text"><span class="d-lg-none">Modo</span><span class="d-none d-lg-inline">Modo de operação</span><span class="badge badge-ativo" data-b="selo-modo" hidden>ATIVO</span></span>
+<span class="info-box-number" data-b="modo-valor">--</span>
+<span class="info-box-sub" data-b="modo-sub">Carregando…</span>
+</div>
+</div>
+</div>
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-warning">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-usuario"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text"><span class="d-lg-none">Cadastro</span><span class="d-none d-lg-inline">Tentativa de cadastro</span></span>
+<span class="info-box-number" data-b="tentativa">--</span>
+<span class="info-box-sub" data-b="tentativa-sub">Carregando…</span>
+</div>
+</div>
+</div>
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-purple">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-calendario"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text"><span class="d-lg-none">Acessos (5 h)</span><span class="d-none d-lg-inline">Acessos nas últimas 5 h</span></span>
+<span class="info-box-number" data-b="eventos-total">--</span>
+<span class="info-box-sub" data-b="eventos-sub">Carregando…</span>
+</div>
+</div>
+</div>
+</div>
+<div class="row mb-4">
+<div class="col-xl-8">
+<div class="card h-100">
+<div class="card-header"><h2 class="card-title"><svg class="ic ic-verde" aria-hidden="true"><use href="#i-digital"/></svg>Operação do leitor</h2></div>
+<div class="card-body op-corpo">
+<div class="op-leitor">
+<div class="anel" aria-hidden="true"><svg class="ic"><use href="#i-digital"/></svg></div>
+<p class="op-estado"><span class="dot dot-estado" aria-hidden="true"></span><span data-b="op-estado">Conectando…</span></p>
+<p class="text-secondary" data-b="op-dica">Aguardando o ESP32</p>
+</div>
+<div class="op-acao">
+<h3 class="op-titulo d-none d-lg-flex"><svg class="ic" aria-hidden="true"><use href="#i-usuario-mais"/></svg><span data-b="op-titulo">Solicitar cadastro</span></h3>
+<p class="text-secondary d-none d-lg-block" data-b="cad-texto"></p>
+<button class="btn btn-success btn-lg w-100" type="button" data-acao="cadastro"><svg class="ic" aria-hidden="true"><use href="#i-mais-circulo"/></svg>Iniciar cadastro</button>
+<div class="op-acoes-cad so-cad">
+<a class="btn btn-primary w-100" href="#operacao"><svg class="ic" aria-hidden="true"><use href="#i-digital"/></svg>Acompanhar cadastro</a>
+<button class="btn btn-outline-danger w-100" type="button" data-acao="cancelar"><svg class="ic" aria-hidden="true"><use href="#i-x-circulo"/></svg><span data-b="rot-cancelar">Cancelar cadastro</span></button>
+</div>
+<p class="alert alert-info op-nota"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span data-b="cad-nota"></span></p>
+</div>
+</div>
+</div>
+</div>
+<div class="col-xl-4">
+<div class="card h-100">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-relogio"/></svg>Atividade recente</h2>
+<a class="link card-tools" href="#logs">Ver todos</a>
+</div>
+<ul class="lista-ev" id="lista-eventos"></ul>
+</div>
+</div>
+</div>
+<div class="row d-none d-lg-flex">
+<div class="col-xl-8">
+<div class="card">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-atividade"/></svg>Acessos nas últimas 12 horas</h2>
+<ul class="legenda" aria-label="Legenda do gráfico">
+<li><span class="lg lg-total" aria-hidden="true"></span>Total</li>
+<li><span class="lg lg-aprov" aria-hidden="true"></span>Aprovações</li>
+<li><span class="lg lg-neg" aria-hidden="true"></span>Negativas (tracejado)</li>
+</ul>
+</div>
+<div class="card-body"><svg class="grafico" id="grafico" role="img" viewBox="0 0 640 250"></svg></div>
+</div>
+</div>
+<div class="col-xl-4 d-grid gap-4">
+<div class="card">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg>Logs do sistema</h2>
+<a class="link card-tools" href="#logs">Ver todos</a>
+</div>
+<div class="mini-logs" id="mini-logs"></div>
+</div>
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic ic-amarelo" aria-hidden="true"><use href="#i-lampada"/></svg>Como funciona?</h2></div>
+<ol class="como">
+<li>O leitor fica em modo de reconhecimento por padrão.</li>
+<li>Clique em “Iniciar cadastro” para registrar uma nova digital.</li>
+<li>Posicione o mesmo dedo duas vezes, retirando entre as leituras.</li>
+<li>Ao terminar, volte ao reconhecimento pelo painel ou pelo botão físico.</li>
+</ol>
+</div>
+</div>
+</div>
+</section>
+<section data-tela="operacao" aria-label="Operação Biométrica" hidden>
+<div class="alert alert-warning faixa-cad so-cad" role="status">
+<svg class="ic" aria-hidden="true"><use href="#i-relogio"/></svg>
+<div class="faixa-texto">
+<strong>Modo de cadastro ativo</strong>
+<span data-b="faixa-texto"></span>
+</div>
+<span class="faixa-tempo"><span class="visually-hidden">Tempo restante: </span><span data-b="tempo-mmss">--:--</span></span>
+</div>
+<div class="row">
+<div class="col-xl-8 d-grid gap-4 alinhar-topo">
+<div class="card">
+<div class="card-header d-none d-lg-flex"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-usuario-mais"/></svg>Cadastro de digital</h2></div>
+<div class="card-body cad-corpo">
+<div class="contagem" aria-hidden="true">
+<svg class="contagem-svg" viewBox="0 0 200 200"><circle class="trilha" cx="100" cy="100" r="90"/><circle class="arco" id="arco" cx="100" cy="100" r="90"/></svg>
+<div class="contagem-miolo">
+<svg class="ic"><use href="#i-digital"/></svg>
+<strong data-b="seg"></strong>
+<span data-b="seg-rotulo">--</span>
+</div>
+</div>
+<div class="cad-info">
+<h2 class="cad-titulo" data-b="cad-titulo">--</h2>
+<p class="text-secondary" data-b="cad-desc"></p>
+<div class="cad-botoes d-none d-lg-flex">
+<button class="btn btn-success btn-lg" type="button" data-acao="cadastro"><svg class="ic" aria-hidden="true"><use href="#i-mais-circulo"/></svg>Iniciar cadastro</button>
+<button class="btn btn-outline-danger so-cad" type="button" data-acao="cancelar"><svg class="ic" aria-hidden="true"><use href="#i-x-circulo"/></svg><span data-b="rot-cancelar">Cancelar cadastro</span></button>
+</div>
+</div>
+</div>
+</div>
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic d-none d-lg-inline" aria-hidden="true"><use href="#i-lista"/></svg>Passo a passo</h2></div>
+<div class="card-body">
+<ol class="passos" id="passos">
+<li class="passo" data-passo="1"><span class="passo-num">1</span><span class="passo-nome">Posicionar o dedo</span><span class="passo-st">Aguardando</span></li>
+<li class="passo" data-passo="2"><span class="passo-num">2</span><span class="passo-nome">Retirar o dedo</span><span class="passo-st">Aguardando</span></li>
+<li class="passo" data-passo="3"><span class="passo-num">3</span><span class="passo-nome">Posicionar novamente</span><span class="passo-st">Aguardando</span></li>
+<li class="passo" data-passo="4"><span class="passo-num">4</span><span class="passo-nome">Confirmar cadastro</span><span class="passo-st">Aguardando</span></li>
+</ol>
+</div>
+</div>
+<div class="card d-lg-none">
+<div class="card-body d-grid gap-3">
+<button class="btn btn-success btn-lg w-100" type="button" data-acao="cadastro"><svg class="ic" aria-hidden="true"><use href="#i-mais-circulo"/></svg>Iniciar cadastro</button>
+<button class="btn btn-outline-danger btn-lg w-100 so-cad" type="button" data-acao="cancelar"><svg class="ic" aria-hidden="true"><use href="#i-x-circulo"/></svg><span data-b="rot-cancelar">Cancelar cadastro</span></button>
+</div>
+</div>
+</div>
+<div class="col-xl-4 d-none d-lg-grid gap-4 alinhar-topo">
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-trocar"/></svg>Modo do leitor</h2></div>
+<div class="card-body">
+<div class="seg" role="group" aria-label="Modo do leitor">
+<button type="button" data-acao="reconhecimento" aria-pressed="false">Reconhecimento</button>
+<button type="button" class="seg-cad" data-acao="cadastro" aria-pressed="false">Cadastro</button>
+</div>
+<p class="text-secondary small mt-3">“Cadastro” abre uma tentativa de até 30 segundos e o leitor volta sozinho ao reconhecimento. Durante o cadastro, a troca de modo fica bloqueada: só é possível encerrar antes do fim com “Cancelar cadastro”.</p>
+</div>
+</div>
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg>Registro desta operação</h2></div>
+<div class="mini-logs" id="registro-op"></div>
+</div>
+</div>
+</div>
+</section>
+<section data-tela="digitais" aria-label="Digitais cadastradas" hidden>
+<div class="row g-3 mb-4">
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-success">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-usuarios"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Pessoas cadastradas</span>
+<span class="info-box-number" data-b="d-pessoas">--</span>
+<span class="info-box-sub" data-b="d-pessoas-sub">Carregando…</span>
+</div>
+</div>
+</div>
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-primary">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-digital"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Memória do leitor</span>
+<span class="info-box-number" data-b="d-memoria">--</span>
+<span class="info-box-sub" data-b="d-memoria-sub">Carregando…</span>
+</div>
+</div>
+</div>
+</div>
+<div class="card manut-card" id="manut-card" hidden role="status">
+<div class="card-body">
+<p class="manut-texto"><strong data-b="manut-titulo">Trabalhando…</strong> <span data-b="manut-sub"></span></p>
+<div class="progresso" aria-hidden="true"><span id="manut-barra"></span></div>
+</div>
+</div>
+<div class="card">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg>Pessoas e digitais</h2>
+<div class="card-tools barra-acoes">
+<button class="btn btn-success" type="button" data-acao="cadastro"><svg class="ic" aria-hidden="true"><use href="#i-mais-circulo"/></svg>Novo cadastro</button>
+<button class="btn btn-outline-secondary" type="button" id="btn-sincronizar"><svg class="ic" aria-hidden="true"><use href="#i-sincronizar"/></svg>Sincronizar com o leitor</button>
+<a class="btn btn-outline-secondary" href="/usuarios.csv" download="usuarios.csv"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Baixar .csv</a>
+</div>
+</div>
+<div class="card-body">
+<div class="filtros-pessoas" id="filtros-pessoas" role="group" aria-label="Filtrar pessoas"></div>
+<div class="barra-selecao" id="barra-selecao">
+<label class="sel-todas"><input type="checkbox" id="sel-todas"> Selecionar todas da lista</label>
+<span data-b="sel-texto">Nenhuma selecionada</span>
+<button class="btn btn-sm btn-outline-danger" type="button" id="btn-excluir-sel" disabled><svg class="ic" aria-hidden="true"><use href="#i-lixeira"/></svg>Excluir selecionadas</button>
+<button class="btn btn-sm btn-outline-danger" type="button" id="btn-excluir-todas"><svg class="ic" aria-hidden="true"><use href="#i-alerta"/></svg>Apagar todas as digitais</button>
+</div>
+<label class="busca"><svg class="ic" aria-hidden="true"><use href="#i-busca"/></svg><span class="visually-hidden">Buscar pessoa</span><input id="busca-pessoas" type="search" placeholder="Buscar por nome, matrícula ou curso" autocomplete="off"></label>
+<div class="tabela-caixa">
+<table class="tabela" id="tabela-pessoas">
+<thead><tr><th class="col-sel" aria-label="Selecionar"></th><th>Nome</th><th>Tipo</th><th>Matrícula</th><th>Curso</th><th>Dedo</th><th class="num">ID</th><th>Cadastrada em</th><th class="num">Acessos</th><th>Último acesso</th><th><span class="visually-hidden">Ações</span></th></tr></thead>
+<tbody></tbody>
+</table>
+<p class="tabela-vazio" id="pessoas-vazio">Carregando…</p>
+</div>
+</div>
+<p class="card-footer">Os acessos contam as leituras reconhecidas no histórico guardado no ESP32. Digitais que já estavam no leitor sem cadastro aparecem como “Sem nome (ID n)”: use Sincronizar com o leitor e depois dê um nome ou exclua. Excluir apaga a digital da memória do leitor. Editar e excluir pedem a senha de administrador.</p>
+</div>
+</section>
+<section data-tela="presenca" aria-label="Presença" hidden>
+<div class="row g-3 mb-4">
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-success">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-presenca"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Presentes agora</span>
+<span class="info-box-number" data-b="p-agora">--</span>
+<span class="info-box-sub" data-b="p-agora-sub">Carregando…</span>
+</div>
+</div>
+</div>
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-primary">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Entradas hoje</span>
+<span class="info-box-number" data-b="p-entradas">--</span>
+<span class="info-box-sub" data-b="p-entradas-sub">Carregando…</span>
+</div>
+</div>
+</div>
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-warning">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-usuario"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Alunos presentes</span>
+<span class="info-box-number" data-b="p-alunos">--</span>
+<span class="info-box-sub" data-b="p-alunos-sub">Carregando…</span>
+</div>
+</div>
+</div>
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-purple">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-escudo"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Professores presentes</span>
+<span class="info-box-number" data-b="p-prof">--</span>
+<span class="info-box-sub" data-b="p-prof-sub">Carregando…</span>
+</div>
+</div>
+</div>
+</div>
+<div class="row mb-4" style="row-gap:24px">
+<div class="col-12">
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-presenca"/></svg>Presentes agora</h2></div>
+<ul class="lista-ev" id="lista-presentes"></ul>
+</div>
+</div>
+<div class="col-12">
+<div class="card">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-lista"/></svg>Relatório por pessoa</h2>
+<div class="card-tools barra-acoes">
+<button class="btn btn-outline-secondary" type="button" id="btn-presenca-csv"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Baixar .csv</button>
+</div>
+</div>
+<div class="card-body">
+<div class="filtros-presenca">
+<label class="campo"><span class="campo-rot">Período</span>
+<select id="p-periodo"><option value="1">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="0">Todo o histórico</option></select></label>
+<label class="campo"><span class="campo-rot">Tipo</span>
+<select id="p-tipo"><option value="">Todos</option><option value="aluno">Alunos</option><option value="professor">Professores</option></select></label>
+<label class="campo"><span class="campo-rot">Situação hoje</span>
+<select id="p-situacao"><option value="">Todas</option><option value="presente">Presentes</option><option value="saiu">Já saíram</option><option value="ausente">Não vieram</option></select></label>
+</div>
+<div class="tabela-caixa">
+<table class="tabela" id="tabela-presenca">
+<thead><tr><th>Nome</th><th>Tipo</th><th>Curso</th><th class="num">Dias</th><th class="num">Entradas</th><th class="num">Horas</th><th>Última marcação</th><th>Hoje</th></tr></thead>
+<tbody></tbody>
+</table>
+<p class="tabela-vazio" id="presenca-vazio">Carregando…</p>
+</div>
+</div>
+<p class="card-footer">A 1ª leitura do dia conta como entrada e a seguinte como saída (leituras repetidas em menos de 1 minuto são ignoradas). As horas somam cada par entrada → saída; entrada sem saída não soma, exceto para quem ainda está presente hoje. O relatório usa o histórico guardado no ESP32 e depende da hora enviada pelo painel.</p>
+</div>
+</div>
+</div>
+</section>
+<section data-tela="dashboard" aria-label="Dashboard" hidden>
+<div class="card mb-4 filtro-periodo">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-calendario"/></svg>Período</h2>
+<div class="card-tools barra-acoes">
+<button class="btn btn-outline-secondary" type="button" id="dash-csv"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Baixar este período (.csv)</button>
+</div>
+</div>
+<div class="card-body">
+<div class="filtros-pessoas" id="periodo-atalhos" role="group" aria-label="Atalhos de período">
+<button class="chip-filtro" type="button" data-atalho="tudo">Todo o histórico</button>
+<button class="chip-filtro" type="button" data-atalho="hoje">Hoje</button>
+<button class="chip-filtro" type="button" data-atalho="semana">Esta semana (desde segunda)</button>
+<button class="chip-filtro" type="button" data-atalho="7">Últimos 7 dias</button>
+<button class="chip-filtro" type="button" data-atalho="30">Últimos 30 dias</button>
+</div>
+<div class="filtros-presenca filtros-periodo">
+<label class="campo"><span class="campo-rot">De</span><input type="date" id="dash-de"></label>
+<label class="campo"><span class="campo-rot">Até</span><input type="date" id="dash-ate"></label>
+<div class="campo"><span class="campo-rot">&nbsp;</span><button class="btn btn-outline-secondary" type="button" id="dash-limpar">Limpar período</button></div>
+</div>
+<p class="periodo-resumo" id="dash-resumo" data-b="dash-resumo" role="status">Carregando…</p>
+</div>
+</div>
+<div class="row g-3 mb-4">
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-success">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-usuarios"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Pessoas cadastradas</span>
+<span class="info-box-number" data-b="k-pessoas">--</span>
+<span class="info-box-sub" data-b="k-pessoas-sub">Carregando…</span>
+</div>
+</div>
+</div>
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-primary">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text" data-b="k-hoje-rot">Acessos hoje</span>
+<span class="info-box-number" data-b="k-hoje">--</span>
+<span class="info-box-sub" data-b="k-hoje-sub">Carregando…</span>
+</div>
+</div>
+</div>
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-warning">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-x-circulo"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text" data-b="k-negados-rot">Negados hoje</span>
+<span class="info-box-number" data-b="k-negados">--</span>
+<span class="info-box-sub" data-b="k-negados-sub">Carregando…</span>
+</div>
+</div>
+</div>
+<div class="col-6 col-xl-3">
+<div class="card info-box ib-purple">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-atividade"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Taxa de aprovação</span>
+<span class="info-box-number" data-b="k-taxa">--</span>
+<span class="info-box-sub" data-b="k-taxa-sub">Carregando…</span>
+</div>
+</div>
+</div>
+</div>
+<div class="row mb-4">
+<div class="col-xl-6">
+<div class="card h-100">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-atividade"/></svg><span data-b="t-horas">Acessos por hora (24 h)</span></h2>
+<ul class="legenda"><li><span class="lg lg-total" aria-hidden="true"></span>Total</li><li><span class="lg lg-aprov" aria-hidden="true"></span>Aprovações</li><li><span class="lg lg-neg" aria-hidden="true"></span>Negativas</li></ul>
+</div>
+<div class="card-body"><svg class="grafico" id="grafico-horas" role="img" viewBox="0 0 640 250"></svg></div>
+</div>
+</div>
+<div class="col-xl-6">
+<div class="card h-100">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-calendario"/></svg><span data-b="t-dias">Acessos por dia (7 dias)</span></h2>
+<ul class="legenda"><li><span class="lg lg-total" aria-hidden="true"></span>Total</li><li><span class="lg lg-aprov" aria-hidden="true"></span>Aprovações</li><li><span class="lg lg-neg" aria-hidden="true"></span>Negativas</li></ul>
+</div>
+<div class="card-body"><svg class="grafico" id="grafico-dias" role="img" viewBox="0 0 640 250"></svg></div>
+</div>
+</div>
+</div>
+<div class="row mb-4">
+<div class="col-xl-4">
+<div class="card h-100">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-usuario"/></svg>Quem mais acessou</h2></div>
+<ul class="barras" id="rank-pessoas"></ul>
+</div>
+</div>
+<div class="col-xl-4">
+<div class="card h-100">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-lista"/></svg>Acessos por curso</h2></div>
+<ul class="barras" id="rank-cursos"></ul>
+</div>
+</div>
+<div class="col-xl-4">
+<div class="card h-100">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-relogio"/></svg>Últimos eventos</h2>
+</div>
+<ul class="lista-ev" id="lista-eventos-dash"></ul>
+</div>
+</div>
+</div>
+<div class="card">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Exportar dados</h2>
+</div>
+<div class="card-body barra-acoes">
+<a class="btn btn-primary" href="/eventos.csv" download="eventos.csv"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Histórico de acessos (.csv)</a>
+<a class="btn btn-outline-secondary" href="/usuarios.csv" download="usuarios.csv"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Pessoas (.csv)</a>
+<button class="btn btn-outline-danger" type="button" id="btn-limpar-eventos"><svg class="ic" aria-hidden="true"><use href="#i-lixeira"/></svg>Apagar histórico</button>
+</div>
+<p class="card-footer">Os arquivos .csv usam ponto e vírgula e abrem direto no Excel. Também servem para Power BI, Google Planilhas ou qualquer banco de dados. O histórico fica salvo no ESP32 mesmo depois de desligar ou gravar um novo firmware.</p>
+</div>
+</section>
+<section data-tela="logs" aria-label="Logs e Diagnóstico" hidden>
+<div class="row g-3 mb-4">
+<div class="col-4 col-lg-6 col-xl-3">
+<div class="card info-box info-box-sm ib-success">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-wifi"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Ponto de acesso</span>
+<span class="info-box-number" data-b="ap">--</span>
+<span class="info-box-sub">Biometria-ESP32 · canal 1</span>
+</div>
+</div>
+</div>
+<div class="col-4 col-lg-6 col-xl-3">
+<div class="card info-box info-box-sm ib-primary">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-servidor"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Servidor HTTP</span>
+<span class="info-box-number">Porta 80</span>
+<span class="info-box-sub" data-b="http-sub">Carregando…</span>
+</div>
+</div>
+</div>
+<div class="col-4 col-lg-6 col-xl-3">
+<div class="card info-box info-box-sm ib-warning">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-usuarios"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text"><span class="d-lg-none">Dispositivos</span><span class="d-none d-lg-inline">Dispositivos conectados</span></span>
+<span class="info-box-number" data-b="clientes">-- de 4</span>
+<span class="info-box-sub" data-b="clientes-sub">Contagem indisponível no firmware atual</span>
+</div>
+</div>
+</div>
+<div class="d-none d-lg-block col-lg-6 col-xl-3">
+<div class="card info-box ib-purple">
+<span class="info-box-icon" aria-hidden="true"><svg class="ic"><use href="#i-escudo-alerta"/></svg></span>
+<div class="info-box-content">
+<span class="info-box-text">Erros no log</span>
+<span class="info-box-number" data-b="erros">--</span>
+<span class="info-box-sub" data-b="erros-sub">Carregando…</span>
+</div>
+</div>
+</div>
+</div>
+<div class="row">
+<div class="col-xl-8">
+<div class="card">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg>Logs em tempo real</h2>
+<span class="badge badge-ok card-tools" id="selo-logs"><span class="dot" aria-hidden="true"></span><span class="d-none d-lg-inline" data-b="selo-logs">Atualização automática · 1 s</span><span class="d-lg-none" data-b="selo-logs-m">Auto · 1 s</span></span>
+</div>
+<div class="card-body logs-corpo">
+<div class="filtros" id="filtros" role="group" aria-label="Filtrar logs por tag"></div>
+<div class="logs-acoes">
+<button class="btn btn-outline-secondary" id="btn-pausar" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use id="ic-pausar" href="#i-pausar"/></svg><span id="txt-pausar">Pausar</span></button>
+<button class="btn btn-outline-secondary" id="btn-baixar" type="button"><svg class="ic" aria-hidden="true"><use href="#i-baixar"/></svg>Baixar .txt</button>
+</div>
+<div class="console-caixa">
+<div class="console" id="console" role="log" aria-live="polite" aria-label="Logs do sistema" tabindex="0"></div>
+<p class="console-vazio" id="console-vazio">Aguardando mensagens…</p>
+</div>
+</div>
+<p class="card-footer">Histórico limitado às 25 mensagens mais recentes. O texto é exibido como está, sem interpretar HTML. O firmware atual ainda não envia o horário de cada linha.</p>
+</div>
+</div>
+<div class="col-xl-4 d-none d-lg-grid gap-4 alinhar-topo">
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Informações do sistema</h2></div>
+<dl class="lista-info">
+<div><dt>Rede Wi-Fi</dt><dd>Biometria-ESP32</dd></div>
+<div><dt>Endereço do painel</dt><dd data-b="ip">--</dd></div>
+<div><dt>Modo atual</dt><dd data-b="modo">--</dd></div>
+<div><dt>Canal</dt><dd>1</dd></div>
+<div><dt>Tempo ligado</dt><dd data-b="uptime">--</dd></div>
+</dl>
+</div>
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-codigo"/></svg>Rotas da API</h2></div>
+<ul class="rotas">
+<li><span class="metodo metodo-get">GET</span>/api/status</li>
+<li><span class="metodo metodo-get">GET</span>/api/logs</li>
+<li><span class="metodo metodo-post">POST</span>/api/modo</li>
+<li><span class="metodo metodo-post">POST</span>/api/cadastro</li>
+<li><span class="metodo metodo-get">GET</span>/api/usuarios</li>
+<li><span class="metodo metodo-get">GET</span>/api/eventos</li>
+<li><span class="metodo metodo-get">GET</span>/eventos.csv</li>
+<li><span class="metodo metodo-get">GET</span>/api/led</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+<section data-tela="config" aria-label="Configurações" hidden>
+<div class="row">
+<div class="col-xl-6 d-grid gap-4 alinhar-topo">
+<div class="card">
+<div class="card-header">
+<h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-lampada"/></svg>LED do leitor</h2>
+</div>
+<div class="card-body">
+<p class="text-secondary small mb-3">Escolha a cor e o efeito de cada situação. “Testar” acende o LED por 3 segundos sem salvar.</p>
+<div class="led-lista" id="led-lista"><p class="text-secondary" id="led-vazio">Carregando…</p></div>
+<div class="barra-acoes mt-3">
+<button class="btn btn-primary" type="button" id="btn-led-salvar"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Salvar cores</button>
+<button class="btn btn-outline-secondary" type="button" id="btn-led-padrao">Restaurar padrão</button>
+</div>
+</div>
+</div>
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-cadeado"/></svg>Administrador</h2></div>
+<div class="card-body">
+<p class="text-secondary small mb-3">Editar e excluir pessoas, sincronizar, apagar o histórico e mudar as cores do LED pedem a senha de administrador. Cadastrar e consultar continuam livres.</p>
+<p class="alert alert-warning mb-3" id="aviso-senha-padrao" hidden><svg class="ic" aria-hidden="true"><use href="#i-alerta"/></svg><span>O painel ainda usa a senha de fábrica. Troque-a.</span></p>
+<div class="barra-acoes">
+<button class="btn btn-primary" type="button" id="btn-senha"><svg class="ic" aria-hidden="true"><use href="#i-cadeado"/></svg>Alterar senha</button>
+<a class="btn btn-outline-secondary d-lg-none" href="#logs"><svg class="ic" aria-hidden="true"><use href="#i-arquivo"/></svg>Logs e Diagnóstico</a>
+</div>
+</div>
+</div>
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-lua"/></svg>Aparência</h2></div>
+<div class="card-body">
+<p class="fw-semibold mb-3" id="rot-tema">Tema do painel</p>
+<div class="seg seg-3" role="group" aria-labelledby="rot-tema">
+<button type="button" data-tema="claro" aria-pressed="false">Claro</button>
+<button type="button" data-tema="escuro" aria-pressed="false">Escuro</button>
+<button type="button" data-tema="auto" aria-pressed="false">Automático</button>
+</div>
+<p class="text-secondary small mt-3">“Automático” segue o tema do aparelho. A escolha fica salva só neste navegador.</p>
+</div>
+</div>
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-digital"/></svg>Leitor biométrico</h2></div>
+<dl class="lista-info">
+<div><dt>Modo atual</dt><dd data-b="modo">--</dd></div>
+<div><dt>Modo ao ligar</dt><dd>Reconhecimento</dd></div>
+<div><dt>Capacidade do sensor</dt><dd><span data-b="capacidade">162</span> digitais</dd></div>
+<div><dt>Digitais guardadas no leitor</dt><dd data-b="templates">--</dd></div>
+<div><dt>Pedir cadastro</dt><dd>Painel ou botão físico</dd></div>
+</dl>
+</div>
+</div>
+<div class="col-xl-6 d-grid gap-4 alinhar-topo">
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-wifi"/></svg>Rede Wi-Fi</h2></div>
+<dl class="lista-info">
+<div><dt>Nome da rede</dt><dd>Biometria-ESP32</dd></div>
+<div><dt>Endereço do painel</dt><dd data-b="ip">--</dd></div>
+<div><dt>Canal</dt><dd>1</dd></div>
+<div><dt>Limite de dispositivos</dt><dd>4</dd></div>
+</dl>
+<p class="card-footer">Somente leitura. Para mudar o nome ou a senha da rede, altere servidor_web.cpp e grave o firmware de novo. A senha não aparece no painel.</p>
+</div>
+<div class="card">
+<div class="card-header"><h2 class="card-title"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Sobre o painel</h2></div>
+<dl class="lista-info">
+<div><dt>Atualização dos logs</dt><dd>A cada 1 s</dd></div>
+<div><dt>Atualização do status</dt><dd>A cada 1,5 s</dd></div>
+<div><dt>Hora dos registros</dt><dd>Enviada por este aparelho</dd></div>
+<div><dt>Histórico de logs</dt><dd>25 mensagens</dd></div>
+<div><dt>Versão do painel</dt><dd class="mono">9477db7e</dd></div>
+</dl>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+<nav class="app-bottom" aria-label="Navegação principal">
+<a href="#visao" data-nav="visao"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Início</a>
+<a href="#operacao" data-nav="operacao"><svg class="ic" aria-hidden="true"><use href="#i-digital"/></svg>Operação</a>
+<a href="#digitais" data-nav="digitais"><svg class="ic" aria-hidden="true"><use href="#i-usuarios"/></svg>Digitais</a>
+<a href="#presenca" data-nav="presenca"><svg class="ic" aria-hidden="true"><use href="#i-presenca"/></svg>Presença</a>
+<a href="#dashboard" data-nav="dashboard"><svg class="ic" aria-hidden="true"><use href="#i-grafico"/></svg>Dados</a>
+<a href="#config" data-nav="config"><svg class="ic" aria-hidden="true"><use href="#i-ajustes"/></svg>Ajustes</a>
+</nav>
+<noscript><p class="alert alert-danger">Ative o JavaScript para usar o painel.</p></noscript>
+<script src="sweetalert2.min.js?v=726976b1" defer></script>
+<script src="app.js?v=528144f1" defer></script>
+</body>
+</html>
