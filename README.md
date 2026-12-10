@@ -172,9 +172,9 @@ No Windows, a verificação da interface roda com `powershell -File preview\roda
 
 ## Status e limitações
 
-Os testes rodam no PC com sensor, arquivos e Wi-Fi simulados. Ainda **não foram validados na placa**. Pendências:
+Os testes automatizados rodam no PC com sensor, arquivos e Wi-Fi simulados. O protótipo também foi testado no hardware real (ESP32 + sensor de digital), em demonstrações e testes internos, mas **sem validação formal em campo**. É um protótipo acadêmico, não um sistema pronto para uso institucional. Pontos ainda em aberto:
 
-- **Compilação para o ESP32 e uso de flash.** Não medidos neste ambiente. A partição do app tem 1.310.720 bytes. O painel comprimido ocupa cerca de 60 KB, segundo o gerador.
+- **Uso de flash.** Não medido neste ambiente. A partição do app tem 1.310.720 bytes. O painel comprimido ocupa cerca de 60 KB, segundo o gerador.
 - **LED nas cores certas**, conferindo `LED_ANODO_COMUM`.
 - **Tempo real do sensor.** Cada chamada da biblioteca pode esperar até 1 s, então o prazo de 30 s pode estourar em 1 a 2 s se o sensor travar.
 - **`fingerFastSearch`** só enxerga os IDs 0 a 163. Para um sensor maior, use `fingerSearch`.
