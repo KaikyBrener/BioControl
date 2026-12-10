@@ -40,8 +40,8 @@ flowchart LR
 
 | Componente | Detalhe |
 |---|---|
-| Placa | ESP32 DevKit (`esp32dev`, framework Arduino) |
-| Sensor de digital | Biblioteca Adafruit Fingerprint, UART2 (RX 16, TX 17), 57600 bps. Capacidade de 162 digitais, lida do sensor ao ligar |
+| Placa | ESP32 DevKit V1 (`esp32dev`, framework Arduino) |
+| Sensor de digital | DY50 (biblioteca Adafruit Fingerprint), UART2 (RX 16, TX 17), 57600 bps. Capacidade de 162 digitais, lida do sensor ao ligar |
 | Botão | Pino 25. Pede um cadastro em reconhecimento; durante uma tentativa é ignorado (o cancelamento é só pelo painel) |
 | LED RGB | Pinos R 27, G 12, B 14. Catodo comum por padrão; para anodo comum, troque `LED_ANODO_COMUM` em `led_config.h` |
 
