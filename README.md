@@ -4,7 +4,7 @@ Controle de acesso por digital em um **ESP32**. O aparelho guarda as pessoas e o
 
 > Projeto Integrador de Extensão (PIE), UniSales, 2026.
 
-**[▶ Assistir ao vídeo de demonstração (16 s)](docs/demo.mp4)**
+**[▶ Assistir ao vídeo de demonstração (16 s)](docs/demo.mp4)** · **[Apresentação do projeto no YouTube](https://youtu.be/iVI2t_76spY)**
 
 ## Funcionalidades
 
@@ -179,6 +179,16 @@ Os testes automatizados rodam no PC com sensor, arquivos e Wi-Fi simulados. O pr
 - **Tempo real do sensor.** Cada chamada da biblioteca pode esperar até 1 s, então o prazo de 30 s pode estourar em 1 a 2 s se o sensor travar.
 - **`fingerFastSearch`** só enxerga os IDs 0 a 163. Para um sensor maior, use `fingerSearch`.
 - **Navegadores antigos de celular.** O SweetAlert2 foi testado só no Chromium e no Edge.
+
+### Manutenção do repositório
+
+- `Reconhecimento_digital_ESP32/src_backup/` e `platformio_backup.ini.bak` são versões antigas guardadas só para referência; o histórico do Git já cobre esse papel, então podem sair.
+- A biblioteca `Adafruit Fingerprint Sensor Library` está sem versão fixa no `platformio.ini`; fixar a versão evita que um build futuro mude de comportamento.
+- `dist/` é gerado pelo `tools/gerar_web.py` (serve para conferência e para o simulador). Por ser gerado, pode sair do Git; se ficar, precisa ser regenerado a cada mudança em `web/`.
+
+## Equipe
+
+Projeto Integrador de Extensão do 2º período (UniSales, 2026/2), desenvolvido por Igor Silva Conrado, Kaiky Brener de Souza Pereira, Maicon Santana Müller e Ruyther Helmer Júnior, com orientação dos professores Wesley Lucas Breda e Ebert Freitas.
 
 ## Créditos
 
